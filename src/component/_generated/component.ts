@@ -79,17 +79,25 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
           forceRetry?: boolean;
           index: string;
           options: {
+            batchSize?: number;
+            confidenceMetric?: "confidence" | "maxProbability";
             headMaxLen?: number;
             lang?: string;
             maxLen?: number;
             minConfidence?: number | Record<string, number>;
             model?: string;
+            onDecidedHandle?: string;
             reviewOnTruncated: boolean;
             reviewOnUnevaluated: boolean;
             task?: string;
           };
           oversizedState?: "fail" | "truncate";
           questions: Record<string, any>;
+          runtimeOptions?: {
+            maxAttempts?: number;
+            maxDailyInputTokens?: number;
+            maxParallelism?: number;
+          };
           scope: string;
           serializedState: string;
         },
@@ -116,17 +124,25 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
           forceRetry?: boolean;
           index: string;
           options: {
+            batchSize?: number;
+            confidenceMetric?: "confidence" | "maxProbability";
             headMaxLen?: number;
             lang?: string;
             maxLen?: number;
             minConfidence?: number | Record<string, number>;
             model?: string;
+            onDecidedHandle?: string;
             reviewOnTruncated: boolean;
             reviewOnUnevaluated: boolean;
             task?: string;
           };
           oversizedState?: "fail" | "truncate";
           questions: Record<string, any>;
+          runtimeOptions?: {
+            maxAttempts?: number;
+            maxDailyInputTokens?: number;
+            maxParallelism?: number;
+          };
           scope: string;
           serializedState: string;
         },

@@ -16,6 +16,11 @@ export default defineSchema({
       minConfidence: v.optional(
         v.union(v.number(), v.record(v.string(), v.number())),
       ),
+      confidenceMetric: v.optional(
+        v.union(v.literal("confidence"), v.literal("maxProbability")),
+      ),
+      batchSize: v.optional(v.number()),
+      onDecidedHandle: v.optional(v.string()),
       reviewOnTruncated: v.boolean(),
       reviewOnUnevaluated: v.boolean(),
     }),
@@ -41,6 +46,8 @@ export default defineSchema({
     needsReview: v.boolean(),
     truncated: v.boolean(),
     checkpoint: v.optional(v.string()),
+    region: v.optional(v.string()),
+    externalId: v.optional(v.string()),
     error: v.optional(
       v.object({
         category: v.union(
@@ -114,6 +121,9 @@ export default defineSchema({
     key: v.literal("singleton"),
     scheduled: v.boolean(),
     lastRunAt: v.number(),
+    maxParallelism: v.optional(v.number()),
+    maxAttempts: v.optional(v.number()),
+    maxDailyInputTokens: v.optional(v.number()),
   }).index("by_key", ["key"]),
 
   usageCounters: defineTable({

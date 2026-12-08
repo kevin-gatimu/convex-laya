@@ -14,10 +14,12 @@ import {
 import { Triggers } from "convex-helpers/server/triggers";
 import {
   choice,
+  FakeLayaTransport,
   Laya,
   MAX_STATE_CHARS,
   noul,
   score,
+  setLayaTransportOverride,
 } from "../../src/client/index.js";
 import componentSchema from "../../src/component/schema.js";
 import layaTest from "../../src/test.js";
@@ -183,9 +185,44 @@ const { api, createTest } = app.defineModules({
 describe("Component schema and transactional write path", () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    setLayaTransportOverride(
+      new FakeLayaTransport({
+        predictBatch: async (reqs) => ({
+          data: reqs.map((_, i) => ({
+            ok: true,
+            data: {
+              id: `dec_enq_${i}`,
+              model: "laya-rl-agent",
+              answers: {
+                department: {
+                  type: "choice",
+                  choice: "billing",
+                  probabilities: { billing: 0.9, tech: 0.1 },
+                  confidence: 0.85,
+                },
+                urgency: {
+                  type: "score",
+                  score: 1,
+                  legend: { "0": "low", "1": "medium", "2": "high" },
+                  probabilities: { "0": 0.1, "1": 0.8, "2": 0.1 },
+                  confidence: 0.8,
+                },
+                refund: {
+                  type: "noul",
+                  noul: 0.85,
+                  confidence: 0.85,
+                },
+              },
+              usage: { input_tokens: 20, output_tokens: 0 },
+            },
+          })),
+        }),
+      }),
+    );
   });
 
   afterEach(() => {
+    setLayaTransportOverride(null);
     vi.useRealTimers();
   });
 

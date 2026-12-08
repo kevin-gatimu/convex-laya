@@ -8,6 +8,9 @@
  * @module
  */
 
+import type * as apply from "../apply.js";
+import type * as call from "../call.js";
+import type * as crons from "../crons.js";
 import type * as decide from "../decide.js";
 import type * as dispatch from "../dispatch.js";
 import type * as enqueue from "../enqueue.js";
@@ -20,6 +23,9 @@ import type {
 import { anyApi, componentsGeneric } from "convex/server";
 
 const fullApi: ApiFromModules<{
+  apply: typeof apply;
+  call: typeof call;
+  crons: typeof crons;
   decide: typeof decide;
   dispatch: typeof dispatch;
   enqueue: typeof enqueue;

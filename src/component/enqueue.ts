@@ -22,9 +22,22 @@ const indexOptionsValidator = v.object({
   minConfidence: v.optional(
     v.union(v.number(), v.record(v.string(), v.number())),
   ),
+  confidenceMetric: v.optional(
+    v.union(v.literal("confidence"), v.literal("maxProbability")),
+  ),
+  batchSize: v.optional(v.number()),
+  onDecidedHandle: v.optional(v.string()),
   reviewOnTruncated: v.boolean(),
   reviewOnUnevaluated: v.boolean(),
 });
+
+const runtimeOptionsValidator = v.optional(
+  v.object({
+    maxParallelism: v.optional(v.number()),
+    maxAttempts: v.optional(v.number()),
+    maxDailyInputTokens: v.optional(v.number()),
+  }),
+);
 
 const enqueueArgsValidator = {
   scope: v.string(),
@@ -33,6 +46,7 @@ const enqueueArgsValidator = {
   configHash: v.optional(v.string()),
   questions: v.record(v.string(), v.any()),
   options: indexOptionsValidator,
+  runtimeOptions: runtimeOptionsValidator,
   serializedState: v.string(),
   oversizedState: v.optional(v.union(v.literal("fail"), v.literal("truncate"))),
   forceRetry: v.optional(v.boolean()),
@@ -86,23 +100,49 @@ async function deletePendingInputsForDecision(
   }
 }
 
-async function scheduleDispatcher(ctx: MutationCtx): Promise<void> {
+async function scheduleDispatcher(
+  ctx: MutationCtx,
+  runtimeOptions?: {
+    maxParallelism?: number;
+    maxAttempts?: number;
+    maxDailyInputTokens?: number;
+  },
+): Promise<void> {
   const existing = await ctx.db
     .query("dispatcherState")
     .withIndex("by_key", (q) => q.eq("key", "singleton"))
     .unique();
+  const runtimePatch = {
+    ...(runtimeOptions?.maxParallelism !== undefined
+      ? { maxParallelism: runtimeOptions.maxParallelism }
+      : {}),
+    ...(runtimeOptions?.maxAttempts !== undefined
+      ? { maxAttempts: runtimeOptions.maxAttempts }
+      : {}),
+    ...(runtimeOptions?.maxDailyInputTokens !== undefined
+      ? { maxDailyInputTokens: runtimeOptions.maxDailyInputTokens }
+      : {}),
+  };
+
   if (!existing) {
     await ctx.db.insert("dispatcherState", {
       key: "singleton",
       scheduled: true,
       lastRunAt: 0,
+      ...runtimePatch,
     });
     await ctx.scheduler.runAfter(DEBOUNCE_MS, internal.dispatch.drain, {});
     return;
   }
+
   if (!existing.scheduled) {
-    await ctx.db.patch("dispatcherState", existing._id, { scheduled: true });
+    await ctx.db.patch("dispatcherState", existing._id, {
+      scheduled: true,
+      ...runtimePatch,
+    });
     await ctx.scheduler.runAfter(DEBOUNCE_MS, internal.dispatch.drain, {});
+  } else if (Object.keys(runtimePatch).length > 0) {
+    await ctx.db.patch("dispatcherState", existing._id, runtimePatch);
   }
 }
 
@@ -121,8 +161,16 @@ async function handleEnqueue(
       maxLen?: number;
       headMaxLen?: number;
       minConfidence?: number | Record<string, number>;
+      confidenceMetric?: "confidence" | "maxProbability";
+      batchSize?: number;
+      onDecidedHandle?: string;
       reviewOnTruncated: boolean;
       reviewOnUnevaluated: boolean;
+    };
+    runtimeOptions?: {
+      maxParallelism?: number;
+      maxAttempts?: number;
+      maxDailyInputTokens?: number;
     };
     serializedState: string;
     oversizedState?: "fail" | "truncate";
@@ -151,6 +199,13 @@ async function handleEnqueue(
       configHash,
       backendRevision,
       questions: args.questions,
+      options: args.options,
+      updatedAt: Date.now(),
+    });
+  } else if (
+    existingIndex.options.onDecidedHandle !== args.options.onDecidedHandle
+  ) {
+    await ctx.db.patch("indexes", existingIndex._id, {
       options: args.options,
       updatedAt: Date.now(),
     });
@@ -187,6 +242,8 @@ async function handleEnqueue(
           needsReview: false,
           truncated: false,
           checkpoint: undefined,
+          region: undefined,
+          externalId: undefined,
           decidedAt: undefined,
           error: {
             category: "validation",
@@ -250,6 +307,8 @@ async function handleEnqueue(
       needsReview: false,
       truncated: preTruncated,
       checkpoint: undefined,
+      region: undefined,
+      externalId: undefined,
       error: undefined,
       decidedAt: undefined,
     });
@@ -276,7 +335,7 @@ async function handleEnqueue(
     preTruncated,
   });
 
-  await scheduleDispatcher(ctx);
+  await scheduleDispatcher(ctx, args.runtimeOptions);
 
   return {
     status: "enqueued" as const,

@@ -424,12 +424,14 @@ export class HttpLayaTransport implements LayaTransport {
 export interface FakeLayaTransportHandlers {
   predict?: <Q extends Questions>(
     req: DecisionRequest<Q>,
-  ) => Promise<TransportResult<Prediction<Q>>> | TransportResult<Prediction<Q>>;
+  ) =>
+    | Promise<TransportResult<Prediction<any>>>
+    | TransportResult<Prediction<any>>;
   predictBatch?: <Q extends Questions>(
     requests: DecisionRequest<Q>[],
   ) =>
-    | Promise<TransportResult<BatchItemOutcome<Q>[]>>
-    | TransportResult<BatchItemOutcome<Q>[]>;
+    | Promise<TransportResult<BatchItemOutcome<any>[]>>
+    | TransportResult<BatchItemOutcome<any>[]>;
   models?: () => Promise<ModelsResponse> | ModelsResponse;
   usage?: () => Promise<UsageResponse> | UsageResponse;
 }
@@ -479,7 +481,9 @@ export class FakeLayaTransport implements LayaTransport {
     }
     this.calls.push({ method: "predictBatch", payload: requests });
     if (this.#handlers.predictBatch) {
-      return await this.#handlers.predictBatch(requests);
+      return (await this.#handlers.predictBatch(requests)) as TransportResult<
+        BatchItemOutcome<Q>[]
+      >;
     }
     throw new LayaValidationError(
       "FakeLayaTransport predictBatch handler not set",

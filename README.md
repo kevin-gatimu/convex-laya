@@ -1,22 +1,41 @@
 # `convex-laya`
 
-Typed, reactive System 1 decisions for [Convex](https://www.convex.dev/) powered by [Laya Studio](https://laya.studio/).
+Typed, reactive System 1 decisions for [Convex](https://www.convex.dev/) powered
+by [Laya Studio](https://laya.studio/).
 
-Declare typed questions (`choice`, `score`, `noul`) over your Convex tables. When a record is created or updated, `convex-laya` batches inference against `https://api.laya.studio` outside your mutation transaction, validates every response, routes uncertain decisions to a human review queue, and serves reactive indexed queries with zero model calls on read.
+Declare typed questions (`choice`, `score`, `noul`) over your Convex tables.
+When a record is created or updated, `convex-laya` batches inference against
+`https://api.laya.studio` outside your mutation transaction, validates every
+response, routes uncertain decisions to a human review queue, and serves
+reactive indexed queries with zero model calls on read.
 
-> **Status:** Pre-alpha (design & implementation in progress). See [Unified Technical Design](./Reasearch/UNIFIED_TECHNICAL_DESIGN.md) and [Implementation Plans](./Reasearch/00-INDEX.md).
+> **Status:** Pre-alpha (design & implementation in progress). See
+> [Unified Technical Design](./Reasearch/UNIFIED_TECHNICAL_DESIGN.md) and
+> [Implementation Plans](./Reasearch/00-INDEX.md).
 
 ---
 
 ## Features
 
-- **End-to-end TypeScript inference** — `choice` returns literal label unions, `score` returns an expected float index plus typed `.level`, and `noul` returns `P(true)` with zero extra codegen.
-- **Judge on write, query reactively** — explicit `enqueue()` / `remove()` in your mutations or automatic wiring via `convex-helpers` `Triggers`.
-- **Calibrated abstention & review queue** — uncertain predictions are kept on the decision record and surfaced in `needsReview()`, never polluting your automated `list()` / `top()` ranking indexes.
-- **Multi-tenant & revision isolated** — every index is partitioned by `scope` (tenant ID, defaulting to `"default"`) and `configHash` (questions + options + `LAYA_BACKEND_REVISION`).
-- **Batched & budget-safe** — groups pending work into `POST /v1/systemone/batch` calls (up to 64 requests / 512 KB), handles per-item batch errors natively, deduplicates unchanged inputs, and supports a daily input-token circuit breaker (`maxDailyInputTokens`).
-- **Swiss data residency ready** — set `LAYA_RESIDENCY=ch` to send `x-laya-residency: ch` for zero-content-retention Swiss-only GPU processing.
-- **One-off decisions** — call `laya.decide()` directly inside Convex actions for low-latency AI agent routing or chat intent detection.
+- **End-to-end TypeScript inference** — `choice` returns literal label unions,
+  `score` returns an expected float index plus typed `.level`, and `noul`
+  returns `P(true)` with zero extra codegen.
+- **Judge on write, query reactively** — explicit `enqueue()` / `remove()` in
+  your mutations or automatic wiring via `convex-helpers` `Triggers`.
+- **Calibrated abstention & review queue** — uncertain predictions are kept on
+  the decision record and surfaced in `needsReview()`, never polluting your
+  automated `list()` / `top()` ranking indexes.
+- **Multi-tenant & revision isolated** — every index is partitioned by `scope`
+  (tenant ID, defaulting to `"default"`) and `configHash` (questions + options +
+  `LAYA_BACKEND_REVISION`).
+- **Batched & budget-safe** — groups pending work into
+  `POST /v1/systemone/batch` calls (up to 64 requests / 512 KB), handles
+  per-item batch errors natively, deduplicates unchanged inputs, and supports a
+  daily input-token circuit breaker (`maxDailyInputTokens`).
+- **Swiss data residency ready** — set `LAYA_RESIDENCY=ch` to send
+  `x-laya-residency: ch` for zero-content-retention Swiss-only GPU processing.
+- **One-off decisions** — call `laya.decide()` directly inside Convex actions
+  for low-latency AI agent routing or chat intent detection.
 
 ---
 
@@ -38,7 +57,8 @@ const app = defineApp({
     LAYA_API_KEY: v.string(),
     LAYA_BACKEND_REVISION: v.optional(v.string()),
     LAYA_RESIDENCY: v.optional(v.literal("ch")),
-    LAYA_TIMEOUT_MS: v.optional(v.number()),
+    // Convex component env vars must be string/literal validators.
+    LAYA_TIMEOUT_MS: v.optional(v.string()),
   },
 });
 
@@ -54,13 +74,29 @@ app.use(laya, {
 export default app;
 ```
 
-Set your Laya Studio API key in Convex (create one in the [Laya Studio dashboard](https://laya.studio/)):
+Set your Laya Studio API key on your Convex deployment (create a key in the
+[Laya Studio dashboard](https://laya.studio/)). Convex Cloud functions do
+**not** read `.env.local` — set environment variables via **Convex Dashboard →
+Settings → Environment Variables** or `npx convex env set` using exact uppercase
+variable names:
 
 ```bash
 npx convex env set LAYA_API_KEY lsk_live_...
-# Optional: enforce Swiss-only GPU processing
+
+# Optional: bump to isolate index revisions cleanly
+npx convex env set LAYA_BACKEND_REVISION v1
+
+# Optional: request timeout in milliseconds (string)
+npx convex env set LAYA_TIMEOUT_MS 30000
+
+# Optional: enforce Swiss-only GPU processing (exact value "ch", no extra text)
+# Prerequisite: enable "Swiss-only processing" in Laya Studio Settings -> Data residency
 npx convex env set LAYA_RESIDENCY ch
 ```
+
+For local CLI tooling and live tests (`npm run test:live`), copy `.env.example`
+to `.env.local` (never commit `.env.local`) and ensure exact uppercase names
+(`LAYA_API_KEY`, `CONVEX_DEPLOY_KEY`) with no inline comments inside values.
 
 ---
 
@@ -112,9 +148,17 @@ import { v } from "convex/values";
 import { ticketDecisions } from "./decisions";
 
 export const create = mutation({
-  args: { tenantId: v.string(), subject: v.string(), body: v.string(), plan: v.string() },
+  args: {
+    tenantId: v.string(),
+    subject: v.string(),
+    body: v.string(),
+    plan: v.string(),
+  },
   handler: async (ctx, args) => {
-    const docId = await ctx.db.insert("tickets", { ...args, createdAt: Date.now() });
+    const docId = await ctx.db.insert("tickets", {
+      ...args,
+      createdAt: Date.now(),
+    });
     const doc = (await ctx.db.get(docId))!;
     await ticketDecisions.enqueue(ctx, { docId, doc });
     return docId;
@@ -168,8 +212,17 @@ export const routeStep = action({
     return await laya.decide(ctx, {
       state: message,
       questions: {
-        difficulty: score("How hard is this request?", ["trivial", "standard", "complex", "expert"]),
-        tool: choice("Which tool should run?", ["search_kb", "get_invoice", "reply_directly"]),
+        difficulty: score("How hard is this request?", [
+          "trivial",
+          "standard",
+          "complex",
+          "expert",
+        ]),
+        tool: choice("Which tool should run?", [
+          "search_kb",
+          "get_invoice",
+          "reply_directly",
+        ]),
       },
     });
   },
@@ -180,24 +233,30 @@ export const routeStep = action({
 
 ## Samples (1 per Laya Studio Category)
 
-The `example/` app demonstrates **5 flagship Convex samples**—one for each category on [laya.studio/use-cases](https://laya.studio/use-cases):
+The `example/` app demonstrates **5 flagship Convex samples**—one for each
+category on [laya.studio/use-cases](https://laya.studio/use-cases):
 
-| Category | Sample | Convex Pattern |
-| --- | --- | --- |
-| **Operations & support** | Support ticket triage (multilingual) | `enqueue()` + reactive `list()` queues + `needsReview()` + auto checkpoint routing |
-| **Understanding text** | Patient message triage for clinics (CH) | `LAYA_RESIDENCY=ch` (`x-laya-residency: ch`) + PII-minimized `state()` + clinician review queue |
-| **Trust & safety** | Content moderation | `convex-helpers` `.trigger()` + `onDecided` auto-publish / hold / remove |
-| **Sales** | Lead scoring from free text | Reactive `top()` score leaderboard + `list()` by `buyingStage` |
-| **AI agents** | Agent tool routing & model-tier selection | Synchronous `laya.decide()` inside a Convex `action` |
+| Category                 | Sample                                    | Convex Pattern                                                                                  |
+| ------------------------ | ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **Operations & support** | Support ticket triage (multilingual)      | `enqueue()` + reactive `list()` queues + `needsReview()` + auto checkpoint routing              |
+| **Understanding text**   | Patient message triage for clinics (CH)   | `LAYA_RESIDENCY=ch` (`x-laya-residency: ch`) + PII-minimized `state()` + clinician review queue |
+| **Trust & safety**       | Content moderation                        | `convex-helpers` `.trigger()` + `onDecided` auto-publish / hold / remove                        |
+| **Sales**                | Lead scoring from free text               | Reactive `top()` score leaderboard + `list()` by `buyingStage`                                  |
+| **AI agents**            | Agent tool routing & model-tier selection | Synchronous `laya.decide()` inside a Convex `action`                                            |
 
 ---
 
 ## Security & Limits
 
-- **Secrets isolation:** `LAYA_API_KEY` is bound via Convex typed component `env` and read only inside actions—never stored in tables or serialized into scheduler/workpool arguments.
-- **Hardened HTTP:** Fixed to `https://api.laya.studio` with `redirect: "error"` on every `fetch()`.
-- **Ephemeral inputs:** Pending payloads live in `pendingInputs` and are deleted immediately on completion, failure, or `remove()`.
-- **Laya Studio limits (enforced pre-flight):** ≤32 questions/request, ≤64 options/question, ≤64 requests/batch, ≤512 KB body.
+- **Secrets isolation:** `LAYA_API_KEY` is bound via Convex typed component
+  `env` and read only inside actions—never stored in tables or serialized into
+  scheduler/workpool arguments.
+- **Hardened HTTP:** Fixed to `https://api.laya.studio` with `redirect: "error"`
+  on every `fetch()`.
+- **Ephemeral inputs:** Pending payloads live in `pendingInputs` and are deleted
+  immediately on completion, failure, or `remove()`.
+- **Laya Studio limits (enforced pre-flight):** ≤32 questions/request, ≤64
+  options/question, ≤64 requests/batch, ≤512 KB body.
 
 ---
 

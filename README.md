@@ -10,7 +10,9 @@ response, routes uncertain decisions to a human review queue, and serves
 reactive indexed queries with zero model calls on read.
 
 > **Status:** `0.1.0-alpha.0` preview. See the
-> [Support-Ticket Example App](./example/),
+> [API Reference](./docs/API_REFERENCE.md),
+> [LLM & Agent Guide](./docs/LLM_GUIDE.md) ([`llms.txt`](./llms.txt)),
+> [Examples (React + Vanilla JS)](./example/README.md),
 > [Operator & Security Guide](./docs/OPERATOR_GUIDE.md),
 > [Contributing Guide](./CONTRIBUTING.md), and [Security Policy](./SECURITY.md).
 
@@ -232,18 +234,37 @@ export const routeStep = action({
 
 ---
 
-## Samples (1 per Laya Studio Category)
+## API Quick Reference
 
-The `example/` app demonstrates **5 flagship Convex samples**—one for each
-category on [laya.studio/use-cases](https://laya.studio/use-cases):
+| Surface                           | Methods / Exports                                                                                   | Context                            |
+| --------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| Question builders (`convex-laya`) | `choice`, `score`, `noul`, `defineQuestions`, `augmentScoreLevels`                                  | Any                                |
+| `Laya` client (`convex-laya`)     | `new Laya(components.laya, options)`, `.index(table, config)`, `.decide()`, `.models()`, `.usage()` | Action (`decide`/`models`/`usage`) |
+| `LayaIndex` write path            | `.enqueue()`, `.retry()`, `.remove()`, `.trigger()`, `.pruneStaleRevisions()`                       | Mutation                           |
+| `LayaIndex` read path             | `.get()`, `.getMany()`, `.list()`, `.top()`, `.needsReview()`, `.answers()`                         | Query (`answers`: Any)             |
+| React hooks (`convex-laya/react`) | `useDecision(queryRef, args)`, `useReviewQueue(queryRef, args, opts)`                               | React Client                       |
+| Test helpers (`convex-laya/test`) | `register(t, name?)`, plus `FakeLayaTransport` & `setLayaTransportOverride`                         | Vitest / `convex-test`             |
 
-| Category                 | Sample                                    | Convex Pattern                                                                                  |
-| ------------------------ | ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| **Operations & support** | Support ticket triage (multilingual)      | `enqueue()` + reactive `list()` queues + `needsReview()` + auto checkpoint routing              |
-| **Understanding text**   | Patient message triage for clinics (CH)   | `LAYA_RESIDENCY=ch` (`x-laya-residency: ch`) + PII-minimized `state()` + clinician review queue |
-| **Trust & safety**       | Content moderation                        | `convex-helpers` `.trigger()` + `onDecided` auto-publish / hold / remove                        |
-| **Sales**                | Lead scoring from free text               | Reactive `top()` score leaderboard + `list()` by `buyingStage`                                  |
-| **AI agents**            | Agent tool routing & model-tier selection | Synchronous `laya.decide()` inside a Convex `action`                                            |
+See the complete [API Reference](./docs/API_REFERENCE.md) for full
+parameter/return signatures, limits, error classes, and schema tables.
+
+---
+
+## Samples (1 per Laya Studio Category + Zero-React Vanilla JS)
+
+The [`example/`](./example/README.md) workspace implements **5 flagship Convex
+samples**—one for each category on
+[laya.studio/use-cases](https://laya.studio/use-cases)—plus a **zero-React
+Vanilla HTML/CSS/JS** demo in [`example/vanilla/`](./example/vanilla/README.md)
+powered by `ConvexClient`:
+
+| Category                 | Sample                                    | Convex Pattern                                                                | Code                                                                                                                                                    |
+| ------------------------ | ----------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Operations & support** | Support ticket triage (multilingual)      | `enqueue()` + reactive `list()` queues + `needsReview()` + checkpoint routing | [supportTickets.ts](./example/convex/samples/supportTickets.ts) · [React Tab](./example/src/tabs/SupportTicketsTab.tsx)                                 |
+| **Understanding text**   | Patient message triage for clinics (CH)   | `LAYA_RESIDENCY=ch` + PII-minimized `state()` + clinician review queue        | [clinicTriage.ts](./example/convex/samples/clinicTriage.ts) · [React Tab](./example/src/tabs/ClinicTriageTab.tsx)                                       |
+| **Trust & safety**       | Content moderation                        | `convex-helpers` `.trigger()` + `onDecided` auto-publish / hold / remove      | [contentModeration.ts](./example/convex/samples/contentModeration.ts) · [React Tab](./example/src/tabs/ContentModerationTab.tsx)                        |
+| **Sales**                | Lead scoring from free text               | Reactive `top()` score leaderboard + `list()` by `buyingStage`                | [leadScoring.ts](./example/convex/samples/leadScoring.ts) · [React Tab](./example/src/tabs/LeadScoringTab.tsx) · [Vanilla JS](./example/vanilla/app.js) |
+| **AI agents**            | Agent tool routing & model-tier selection | Synchronous `laya.decide()` inside a Convex `action`                          | [agentRouter.ts](./example/convex/samples/agentRouter.ts) · [React Tab](./example/src/tabs/AgentRouterTab.tsx) · [Vanilla JS](./example/vanilla/app.js) |
 
 ---
 
@@ -263,12 +284,18 @@ category on [laya.studio/use-cases](https://laya.studio/use-cases):
 
 ## Documentation
 
+- [API Reference](./docs/API_REFERENCE.md) — Complete reference for every
+  exported method, option, hook, validator, limit, error class, and component
+  table.
+- [LLM & Agent Guide](./docs/LLM_GUIDE.md) and [`llms.txt`](./llms.txt) —
+  Concise copy-pasteable recipes and pitfalls checklist for AI coding assistants
+  (shipped in npm).
 - [Operator & Security Guide](./docs/OPERATOR_GUIDE.md) — API keys, PII
   minimization, calibrating `minConfidence`, spend controls, revision upgrades,
   and deletion semantics.
-- [Support-Ticket Example App](./example/) — Full Vite + React + Convex demo
-  with multilingual presets, auto-routed queues, `useReviewQueue` review queue,
-  and one-off `decide()` playground.
+- [Examples Guide](./example/README.md) &
+  [Vanilla HTML/CSS/JS Demo](./example/vanilla/README.md) — Full walkthrough of
+  all 5 Laya Studio category samples and zero-React browser usage.
 - [Contributing Guide](./CONTRIBUTING.md) — Local setup, tests, codegen, and PR
   checks.
 - [Publishing Guide](./PUBLISHING.md) — Packaging, `publint` / `attw`, and

@@ -28,3 +28,9 @@ All notable changes to this project will be documented in this file.
 - Runnable support-ticket triage example app (`example/`), operator and security
   guide (`docs/OPERATOR_GUIDE.md`), and opt-in live benchmark runner
   (`scripts/test-live.mjs`).
+- Five Laya Studio category samples inside `example/` (`supportTickets`,
+  `clinicTriage`, `contentModeration`, `leadScoring`, `agentRouter`) with
+  matching React tabs, zero-React Vanilla HTML/CSS/JS example
+  (`example/vanilla/`), end-to-end `convex-test` coverage, full API reference
+  (`docs/API_REFERENCE.md`), sample README (`example/README.md`), and LLM/agent
+  documentation (`llms.txt`, `docs/LLM_GUIDE.md`).

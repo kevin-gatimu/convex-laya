@@ -9,6 +9,11 @@
  */
 
 import type * as decisions from "../decisions.js";
+import type * as samples_agentRouter from "../samples/agentRouter.js";
+import type * as samples_clinicTriage from "../samples/clinicTriage.js";
+import type * as samples_contentModeration from "../samples/contentModeration.js";
+import type * as samples_leadScoring from "../samples/leadScoring.js";
+import type * as samples_supportTickets from "../samples/supportTickets.js";
 import type * as tickets from "../tickets.js";
 
 import type {
@@ -19,6 +24,11 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   decisions: typeof decisions;
+  "samples/agentRouter": typeof samples_agentRouter;
+  "samples/clinicTriage": typeof samples_clinicTriage;
+  "samples/contentModeration": typeof samples_contentModeration;
+  "samples/leadScoring": typeof samples_leadScoring;
+  "samples/supportTickets": typeof samples_supportTickets;
   tickets: typeof tickets;
 }>;
 

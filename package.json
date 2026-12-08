@@ -29,6 +29,7 @@
     "build:clean": "npm run clean && npm run build",
     "build:codegen": "npx convex codegen --component-dir ./src/component && npm run build",
     "dev:frontend": "cd example && vite",
+    "dev:vanilla": "vite example/vanilla",
     "typecheck": "tsc --noEmit && tsc -p example && tsc -p example/convex && vitest typecheck --run --passWithNoTests",
     "test": "vitest run --typecheck",
     "test:live": "npm run build && node scripts/test-live.mjs",
@@ -43,6 +44,7 @@
     "src",
     "!src/**/*.test.ts",
     "README.md",
+    "llms.txt",
     "LICENSE"
   ],
   "main": "./dist/client/index.js",

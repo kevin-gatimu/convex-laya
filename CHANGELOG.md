@@ -11,3 +11,7 @@ All notable changes to this project will be documented in this file.
   component `env` (`src/component/convex.config.ts`), stateless actions
   (`decide`, `models`, `usage`), typed question builders (`choice`, `score`,
   `noul`, `defineQuestions`), and `Laya` client wrapper.
+- 7-table component schema (`src/component/schema.ts`), transactional write path
+  (`enqueue`, `remove`, `retry` with `inputHash` dedup, generation UUIDs,
+  ephemeral `pendingInputs`, and single-flight debounce scheduling), and
+  `LayaIndex` write methods + `.trigger()` adapter.

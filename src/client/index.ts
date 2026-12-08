@@ -1,7 +1,16 @@
-import type { GenericActionCtx, GenericDataModel } from "convex/server";
+import type {
+  DocumentByName,
+  FunctionReference,
+  GenericActionCtx,
+  GenericDataModel,
+  GenericMutationCtx,
+  TableNamesInDataModel,
+} from "convex/server";
+import type { GenericId } from "convex/values";
 import type { ComponentApi } from "../component/_generated/component.js";
 import type {
   DecisionResponse,
+  MinConfidence,
   ModelsResponse,
   Questions,
   State,
@@ -32,6 +41,12 @@ export type RunActionCtx = Pick<
   "runAction"
 >;
 
+/** Minimal Convex context required to run `LayaIndex` write operations. */
+export type RunMutationCtx = Pick<
+  GenericMutationCtx<GenericDataModel>,
+  "runMutation"
+>;
+
 /** Options configuring a `Laya` client instance. */
 export interface LayaOptions {
   /** Maximum concurrent Workpool inference batches (used by batch dispatcher). */
@@ -49,6 +64,201 @@ export interface DecideArgs<Q extends Questions = Questions> {
   model?: LayaModel;
   lang?: string;
   residency?: LayaResidency;
+}
+
+/** Configuration for a reactive decision index bound to a Convex table. */
+export interface LayaIndexConfig<
+  DataModel extends GenericDataModel,
+  TableName extends TableNamesInDataModel<DataModel>,
+  Q extends Questions,
+> {
+  /** Projects the host document into the exact state sent to Laya Studio. */
+  state: (doc: DocumentByName<DataModel, TableName>) => State;
+  /** Optional tenant partition extractor (defaults to `"default"`). */
+  scope?: (doc: DocumentByName<DataModel, TableName>) => string;
+  /** Typed `choice`, `score`, and `noul` questions evaluated for each record. */
+  questions: Q;
+  /** Optional model family (`"english" | "multilingual" | "typed-decisions"`). */
+  model?: LayaModel;
+  /** Optional BCP-47 language tag (max 16 chars). */
+  lang?: string;
+  /** Scalar or per-bucket confidence threshold for abstention gating. */
+  minConfidence?: MinConfidence;
+  /** Route truncated predictions to `needsReview()` instead of `answerIndex` (default: `true`). */
+  reviewOnTruncated?: boolean;
+  /** Route unevaluated answers to `needsReview()` instead of `answerIndex` (default: `true`). */
+  reviewOnUnevaluated?: boolean;
+  /** Policy when serialized state exceeds 50,000 characters (default: `"fail"`). */
+  oversizedState?: "fail" | "truncate";
+  /** Maximum records per batch (capped at 64). */
+  batchSize?: number;
+  /** Optional host internal mutation scheduled when a decision completes. */
+  onDecided?: FunctionReference<"mutation", "internal", any, any>;
+}
+
+/** Structural `convex-helpers` `Triggers` change event shape. */
+export type LayaTriggerChange<
+  DataModel extends GenericDataModel,
+  TableName extends TableNamesInDataModel<DataModel>,
+> = {
+  id: GenericId<TableName>;
+} & (
+  | {
+      operation: "insert";
+      oldDoc: null;
+      newDoc: DocumentByName<DataModel, TableName>;
+    }
+  | {
+      operation: "update";
+      oldDoc: DocumentByName<DataModel, TableName>;
+      newDoc: DocumentByName<DataModel, TableName>;
+    }
+  | {
+      operation: "delete";
+      oldDoc: DocumentByName<DataModel, TableName>;
+      newDoc: null;
+    }
+);
+
+/** Return value of `LayaIndex.enqueue()` and `LayaIndex.retry()`. */
+export interface EnqueueResult {
+  status: "enqueued" | "deduped" | "failed";
+  generation: string;
+  configHash: string;
+}
+
+/**
+ * Typed reactive decision index bound to a single Convex table.
+ */
+export class LayaIndex<
+  DataModel extends GenericDataModel,
+  TableName extends TableNamesInDataModel<DataModel>,
+  Q extends Questions,
+> {
+  readonly component: ComponentApi;
+  readonly tableName: TableName;
+  readonly config: LayaIndexConfig<DataModel, TableName, Q>;
+  readonly #optionsPayload: {
+    model?: string;
+    lang?: string;
+    minConfidence?: number | Record<string, number>;
+    reviewOnTruncated: boolean;
+    reviewOnUnevaluated: boolean;
+  };
+
+  constructor(
+    component: ComponentApi,
+    tableName: TableName,
+    config: LayaIndexConfig<DataModel, TableName, Q>,
+  ) {
+    validateQuestionSet(config.questions);
+    validateLang(config.lang);
+    this.component = component;
+    this.tableName = tableName;
+    this.config = config;
+    this.#optionsPayload = {
+      ...(config.model !== undefined ? { model: config.model } : {}),
+      ...(config.lang !== undefined ? { lang: config.lang } : {}),
+      ...(config.minConfidence !== undefined
+        ? {
+            minConfidence: config.minConfidence as
+              number | Record<string, number>,
+          }
+        : {}),
+      reviewOnTruncated: config.reviewOnTruncated ?? true,
+      reviewOnUnevaluated: config.reviewOnUnevaluated ?? true,
+    };
+  }
+
+  /**
+   * Projects `args.doc` and atomically enqueues or deduplicates inference in
+   * the current mutation transaction.
+   */
+  async enqueue(
+    ctx: RunMutationCtx,
+    args: {
+      docId: GenericId<TableName>;
+      doc: DocumentByName<DataModel, TableName>;
+      scope?: string;
+    },
+  ): Promise<EnqueueResult> {
+    const scope = args.scope ?? this.config.scope?.(args.doc) ?? "default";
+    const serializedState = serializeState(this.config.state(args.doc));
+    return await ctx.runMutation(this.component.enqueue.enqueue, {
+      scope,
+      index: this.tableName,
+      docId: args.docId,
+      questions: this.config.questions,
+      options: this.#optionsPayload,
+      serializedState,
+      oversizedState: this.config.oversizedState ?? "fail",
+    });
+  }
+
+  /**
+   * Atomically deletes decision state, ephemeral inputs, and `answerIndex`
+   * entries for `args.docId`.
+   */
+  async remove(
+    ctx: RunMutationCtx,
+    args: {
+      docId: GenericId<TableName>;
+      scope?: string;
+    },
+  ): Promise<{ removed: boolean }> {
+    return await ctx.runMutation(this.component.enqueue.remove, {
+      scope: args.scope ?? "default",
+      index: this.tableName,
+      docId: args.docId,
+    });
+  }
+
+  /**
+   * Forces a new generation for `args.docId`, bypassing `inputHash` dedup.
+   */
+  async retry(
+    ctx: RunMutationCtx,
+    args: {
+      docId: GenericId<TableName>;
+      doc: DocumentByName<DataModel, TableName>;
+      scope?: string;
+    },
+  ): Promise<EnqueueResult> {
+    const scope = args.scope ?? this.config.scope?.(args.doc) ?? "default";
+    const serializedState = serializeState(this.config.state(args.doc));
+    return await ctx.runMutation(this.component.enqueue.retry, {
+      scope,
+      index: this.tableName,
+      docId: args.docId,
+      questions: this.config.questions,
+      options: this.#optionsPayload,
+      serializedState,
+      oversizedState: this.config.oversizedState ?? "fail",
+    });
+  }
+
+  /**
+   * Returns a `convex-helpers` `Triggers` handler wiring inserts/updates to
+   * `enqueue()` and deletes to `remove()`.
+   */
+  trigger(): (
+    ctx: RunMutationCtx,
+    change: LayaTriggerChange<DataModel, TableName>,
+  ) => Promise<void> {
+    return async (ctx, change) => {
+      if (change.operation === "delete") {
+        await this.remove(ctx, {
+          docId: change.id,
+          scope: this.config.scope?.(change.oldDoc) ?? "default",
+        });
+        return;
+      }
+      await this.enqueue(ctx, {
+        docId: change.id,
+        doc: change.newDoc,
+      });
+    };
+  }
 }
 
 /**
@@ -71,6 +281,20 @@ export class Laya<DataModel extends GenericDataModel = GenericDataModel> {
   constructor(component: ComponentApi, options: LayaOptions = {}) {
     this.component = component;
     this.options = options;
+  }
+
+  /**
+   * Defines a typed, tenant- and revision-isolated decision index over a host
+   * Convex table.
+   */
+  index<
+    TableName extends TableNamesInDataModel<DataModel>,
+    const Q extends Questions,
+  >(
+    tableName: TableName,
+    config: LayaIndexConfig<DataModel, TableName, Q>,
+  ): LayaIndex<DataModel, TableName, Q> {
+    return new LayaIndex(this.component, tableName, config);
   }
 
   /**
@@ -113,7 +337,7 @@ export class Laya<DataModel extends GenericDataModel = GenericDataModel> {
   }
 
   /**
-   * Fetches workspace credit balance and 30-day usage (`GET /v1/usage`).
+   * Fetches workspace credit balance and daily usage (`GET /v1/usage`).
    */
   async usage(ctx: RunActionCtx): Promise<UsageResponse> {
     return await ctx.runAction(this.component.decide.usage, {});

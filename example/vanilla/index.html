@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>convex-laya · Vanilla HTML/CSS/JS Example (Zero React)</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <div>
+          <h1>convex-laya · Vanilla HTML / CSS / JS</h1>
+          <p class="muted">
+            Zero-React frontend powered by <code>ConvexClient</code> from
+            <code>convex/browser</code>.
+          </p>
+        </div>
+        <div class="url-bar">
+          <label for="convex-url">Convex URL</label>
+          <input
+            id="convex-url"
+            type="url"
+            placeholder="https://your-deployment.convex.cloud"
+          />
+          <button id="connect-btn" type="button" class="btn secondary">
+            Connect
+          </button>
+        </div>
+      </header>
+
+      <p id="status-banner" class="banner" hidden></p>
+
+      <div class="grid">
+        <section class="card">
+          <div class="card-head">
+            <h2>Sales · Lead Scoring (<code>topLeads</code>)</h2>
+            <input id="org-id" type="text" value="revops" placeholder="orgId" />
+          </div>
+          <p class="muted">
+            Subscribes live via
+            <code>client.onUpdate(api.samples.leadScoring.topLeads, ...)</code>.
+          </p>
+
+          <form id="lead-form" class="stack">
+            <input
+              id="lead-company"
+              type="text"
+              placeholder="Company name"
+              value="Cobalt Systems"
+              required
+            />
+            <textarea
+              id="lead-notes"
+              placeholder="Inbound notes or call summary"
+              required
+            >
+CTO evaluating enterprise SSO and annual contract for 250 engineers this quarter.</textarea>
+            <div class="row">
+              <select id="lead-source">
+                <option value="demo_request">Demo request</option>
+                <option value="web_form">Web form</option>
+                <option value="crm_note">CRM note</option>
+              </select>
+              <button type="submit" class="btn primary">Score Lead</button>
+            </div>
+          </form>
+
+          <h3>Live Leaderboard</h3>
+          <div id="leaderboard" class="list"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>AI Agents · Router (<code>routeStep</code>)</h2>
+            <input
+              id="session-id"
+              type="text"
+              value="vanilla_session"
+              placeholder="sessionId"
+            />
+          </div>
+          <p class="muted">
+            Calls synchronous <code>laya.decide()</code> via
+            <code>client.action(...)</code>.
+          </p>
+
+          <form id="router-form" class="stack">
+            <textarea
+              id="router-message"
+              placeholder="Ask a question..."
+              required
+            >
+Where can I download PDF invoices from last month?</textarea>
+            <button type="submit" class="btn primary">Route Step</button>
+          </form>
+
+          <h3>Latest Decision</h3>
+          <pre id="router-output" class="json">{}</pre>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

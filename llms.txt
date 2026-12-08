@@ -1,0 +1,73 @@
+# convex-laya
+
+> Typed, reactive System 1 decisions for Convex powered by Laya Studio (https://api.laya.studio).
+
+## Installation & Component Setup
+
+Install the package:
+```sh
+npm install convex-laya
+```
+
+Bind component env vars in `convex/convex.config.ts` (Convex allows `v.string()` and `v.literal()` validators only—do NOT use `v.number()` for `LAYA_TIMEOUT_MS`):
+```ts
+import { defineApp } from "convex/server";
+import { v } from "convex/values";
+import laya from "convex-laya/convex.config.js";
+
+const app = defineApp({
+  env: {
+    LAYA_API_KEY: v.optional(v.string()),
+    LAYA_BACKEND_REVISION: v.optional(v.string()),
+    LAYA_RESIDENCY: v.optional(v.literal("ch")),
+    LAYA_TIMEOUT_MS: v.optional(v.string()),
+  },
+});
+
+app.use(laya, {
+  env: {
+    LAYA_API_KEY: app.env.LAYA_API_KEY,
+    LAYA_BACKEND_REVISION: app.env.LAYA_BACKEND_REVISION,
+    LAYA_RESIDENCY: app.env.LAYA_RESIDENCY,
+    LAYA_TIMEOUT_MS: app.env.LAYA_TIMEOUT_MS,
+  },
+});
+
+export default app;
+```
+
+Set secrets via Convex CLI (Convex Cloud does NOT read `.env.local`):
+```sh
+npx convex env set LAYA_API_KEY lsk_live_...
+```
+
+## Entry Points
+- `convex-laya`: `Laya`, `LayaIndex`, `choice`, `score`, `noul`, `defineQuestions`, `augmentScoreLevels`, `FakeLayaTransport`, `HttpLayaTransport`, `setLayaTransportOverride`, error classes, validation/hash helpers, TypeScript types.
+- `convex-laya/convex.config.js`: Component definition for `app.use(laya, { env })`.
+- `convex-laya/react`: `useDecision`, `useReviewQueue`, `REACT_HOOKS_VERSION` (`react` optional peer).
+- `convex-laya/test`: `register(t, name?)` for `convex-test`.
+
+## Core API Quick Summary
+- `new Laya<DataModel>(components.laya, { maxParallelism?, maxAttempts?, maxDailyInputTokens? })`
+- `laya.index(tableName, { state, scope?, questions, model?, lang?, minConfidence?, confidenceMetric?, reviewOnTruncated?, reviewOnUnevaluated?, oversizedState?, batchSize?, onDecided? })`
+- `laya.decide(ctx, { state, questions, model?, lang?, residency? })` (ActionCtx only)
+- `laya.models(ctx)` / `laya.usage(ctx)` (ActionCtx only)
+- `index.enqueue(ctx, { docId, doc, scope? })` / `index.retry(ctx, { docId, doc, scope? })` / `index.remove(ctx, { docId, scope? })` / `index.trigger()` / `index.pruneStaleRevisions(ctx, { scope?, limit? })` (MutationCtx)
+- `index.get(ctx, { docId, scope? })` / `index.getMany(ctx, { docIds, scope? })` (QueryCtx)
+- `index.list(ctx, question, filter, paginationOpts)` (QueryCtx; `choice` requires `{ label }`, `score`/`noul` take `{ min?, max? }` and reject `label`)
+- `index.top(ctx, question, { label?, min?, max?, scope?, order?, limit? })` (QueryCtx)
+- `index.needsReview(ctx, { scope?, paginationOpts })` (QueryCtx)
+- `index.answers(raw)` (decode `onDecided` payload into typed `Answers<Q>`)
+
+## Strict Rules & Limits
+- Never pass `QueryCtx` to `enqueue`/`remove`/`retry`/`pruneStaleRevisions`, or `MutationCtx` to `get`/`getMany`/`list`/`top`/`needsReview`.
+- Always authorize caller access & verify tenant `scope` in public host queries/mutations/actions.
+- Never project PII/secrets into `state(doc)`.
+- Pre-flight limits: <= 32 questions/request, <= 64 options/question, <= 512 total options, <= 64 batch items, <= 50,000 serialized state chars, <= 512 KB JSON body.
+- `choice` -> `{ choice, probabilities, confidence, abstention? }`; `score` -> `{ score, level?, legend, probabilities, confidence }`; `noul` -> `{ noul: number /* in [0, 1] */, confidence }` (never coerce `noul` to boolean).
+
+## Docs
+- Full API Reference: docs/API_REFERENCE.md
+- LLM & Agent Cookbook: docs/LLM_GUIDE.md
+- Operator & Security Guide: docs/OPERATOR_GUIDE.md
+- Examples (React + Vanilla HTML/CSS/JS): example/README.md

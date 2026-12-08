@@ -30,6 +30,10 @@ import type { DataModel } from "./dataModel.js";
 type Env = {
   readonly CONVEX_CLOUD_URL: string;
   readonly CONVEX_SITE_URL: string;
+  readonly LAYA_API_KEY: string | undefined;
+  readonly LAYA_BACKEND_REVISION: string | undefined;
+  readonly LAYA_RESIDENCY: "ch" | undefined;
+  readonly LAYA_TIMEOUT_MS: string | undefined;
 };
 
 /**

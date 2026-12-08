@@ -9,9 +9,10 @@ When a record is created or updated, `convex-laya` batches inference against
 response, routes uncertain decisions to a human review queue, and serves
 reactive indexed queries with zero model calls on read.
 
-> **Status:** Pre-alpha (design & implementation in progress). See
-> [Unified Technical Design](./Reasearch/UNIFIED_TECHNICAL_DESIGN.md) and
-> [Implementation Plans](./Reasearch/00-INDEX.md).
+> **Status:** `0.1.0-alpha.0` preview. See the
+> [Support-Ticket Example App](./example/),
+> [Operator & Security Guide](./docs/OPERATOR_GUIDE.md),
+> [Contributing Guide](./CONTRIBUTING.md), and [Security Policy](./SECURITY.md).
 
 ---
 
@@ -260,17 +261,20 @@ category on [laya.studio/use-cases](https://laya.studio/use-cases):
 
 ---
 
-## Documentation & Roadmap
+## Documentation
 
-- [Unified Technical Design](./Reasearch/UNIFIED_TECHNICAL_DESIGN.md)
-- [Implementation Plans Index](./Reasearch/00-INDEX.md)
-  - [01 — Scaffolding & npm Package Setup](./Reasearch/01-scaffolding-and-npm-package-setup.md)
-  - [02 — Transport, Component Env & One-Off Actions](./Reasearch/02-transport-env-and-one-off-actions.md)
-  - [03 — Schema & Write Path](./Reasearch/03-schema-and-write-path.md)
-  - [04 — Batch Dispatcher, Workpool & Recovery](./Reasearch/04-batch-dispatcher-workpool-and-recovery.md)
-  - [05 — Reactive Queries & React Hooks](./Reasearch/05-reactive-queries-and-react-hooks.md)
-  - [06 — Example App, Operator Guide & npm Release](./Reasearch/06-example-app-docs-and-npm-release.md)
-  - [07 — 5 Laya Studio Category Samples](./Reasearch/07-convex-use-case-samples.md)
+- [Operator & Security Guide](./docs/OPERATOR_GUIDE.md) — API keys, PII
+  minimization, calibrating `minConfidence`, spend controls, revision upgrades,
+  and deletion semantics.
+- [Support-Ticket Example App](./example/) — Full Vite + React + Convex demo
+  with multilingual presets, auto-routed queues, `useReviewQueue` review queue,
+  and one-off `decide()` playground.
+- [Contributing Guide](./CONTRIBUTING.md) — Local setup, tests, codegen, and PR
+  checks.
+- [Publishing Guide](./PUBLISHING.md) — Packaging, `publint` / `attw`, and
+  release process.
+- [Security Policy](./SECURITY.md) — Reporting vulnerabilities and data-handling
+  guarantees.
 
 ## License
 

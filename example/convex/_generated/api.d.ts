@@ -8,13 +8,19 @@
  * @module
  */
 
+import type * as decisions from "../decisions.js";
+import type * as tickets from "../tickets.js";
+
 import type {
   ApiFromModules,
   FilterApi,
   FunctionReference,
 } from "convex/server";
 
-declare const fullApi: ApiFromModules<{}>;
+declare const fullApi: ApiFromModules<{
+  decisions: typeof decisions;
+  tickets: typeof tickets;
+}>;
 
 /**
  * A utility for referencing Convex functions in your app's public API.
@@ -43,5 +49,5 @@ export declare const internal: FilterApi<
 >;
 
 export declare const components: {
-  laya: import("../../../src/component/_generated/component.js").ComponentApi<"laya">;
+  laya: import("convex-laya/_generated/component.js").ComponentApi<"laya">;
 };

@@ -1,6 +1,6 @@
 import { defineApp } from "convex/server";
 import { v } from "convex/values";
-import laya from "../../src/component/convex.config.js";
+import laya from "convex-laya/convex.config.js";
 
 const app = defineApp({
   env: {

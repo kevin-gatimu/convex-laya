@@ -25,3 +25,6 @@ All notable changes to this project will be documented in this file.
   bounded `pruneStaleRevisions` cleanup, typed `LayaIndex` read wrappers with
   compile-time question filter enforcement, and optional `convex-laya/react`
   hooks (`useDecision`, `useReviewQueue`).
+- Runnable support-ticket triage example app (`example/`), operator and security
+  guide (`docs/OPERATOR_GUIDE.md`), and opt-in live benchmark runner
+  (`scripts/test-live.mjs`).

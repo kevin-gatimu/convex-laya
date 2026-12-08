@@ -35,8 +35,13 @@ try {
   );
   assert.ok(
     !packed.files.some(
-      ({ path }) => path.startsWith(".env") || path.endsWith(".test.ts"),
+      ({ path }) =>
+        path.startsWith(".env") ||
+        path.endsWith(".test.ts") ||
+        path.startsWith("example/") ||
+        path.startsWith("docs/"),
     ),
+    "Tarball must not contain .env, test, example/, or docs/ files",
   );
 
   await writeFile(

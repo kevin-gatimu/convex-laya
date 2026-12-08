@@ -2,7 +2,16 @@
   "name": "convex-laya",
   "version": "0.1.0-alpha.0",
   "description": "Typed, reactive System 1 decisions for Convex powered by Laya Studio",
+  "author": "Kevin Gatimu",
   "license": "Apache-2.0",
+  "homepage": "https://github.com/kevin-gatimu/convex-laya#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kevin-gatimu/convex-laya.git"
+  },
+  "bugs": {
+    "url": "https://github.com/kevin-gatimu/convex-laya/issues"
+  },
   "keywords": [
     "convex",
     "component",

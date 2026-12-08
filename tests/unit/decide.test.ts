@@ -76,10 +76,10 @@ describe("Component decide, models, and usage actions", () => {
     expect(result.data.answers.refund.noul).toBe(0.91);
 
     const models = await t.action(async (ctx) => laya.models(ctx));
-    expect(models.models.map((m) => m.id)).toContain("english");
+    expect(models.data.map((m) => m.id)).toContain("english");
 
     const usage = await t.action(async (ctx) => laya.usage(ctx));
-    expect(usage.credits_remaining).toBe(10_000);
+    expect(usage.credit_balance).toBe(10_000);
   });
 
   it("throws sanitized ConvexError on upstream quota failures without leaking state", async () => {

@@ -50,6 +50,7 @@ export interface ChoiceAnswer<Label extends string = string> {
   choice: Label;
   probabilities: Record<Label, number>;
   confidence: number;
+  answer_confidence?: number;
   abstention?: AbstentionStatus;
   low_confidence?: boolean;
   action?: { act_probability: number };
@@ -63,6 +64,7 @@ export interface ScoreAnswer<Level extends string = string> {
   legend: Record<string, string>;
   probabilities: Record<string, number>;
   confidence: number;
+  answer_confidence?: number;
   abstention?: AbstentionStatus;
   low_confidence?: boolean;
   action?: { act_probability: number };
@@ -73,6 +75,7 @@ export interface NoulAnswer {
   type: "noul";
   noul: number;
   confidence: number;
+  answer_confidence?: number;
   abstention?: AbstentionStatus;
   low_confidence?: boolean;
   action?: { act_probability: number };
@@ -106,6 +109,8 @@ export type Answers<Q extends Questions = Questions> = {
 export interface Usage {
   input_tokens: number;
   output_tokens: number;
+  state_tokens?: number;
+  state_tokens_dropped?: number;
   truncated?: boolean;
   truncated_questions?: string[];
 }
@@ -173,22 +178,38 @@ export type MinConfidence = number | MinConfidenceMap;
 /** Entry returned by `GET /v1/models`. */
 export interface ModelInfo {
   id: string;
-  description?: string;
-  context_window?: number;
+  repo?: string;
+  backbone?: string;
+  parameters?: string;
+  context_tokens?: number;
+  languages?: string;
+  default?: boolean;
+  note?: string;
   [key: string]: unknown;
 }
 
 /** Payload returned by `GET /v1/models`. */
 export interface ModelsResponse {
-  models: ModelInfo[];
+  object: "list";
+  routing?: string;
+  data: ModelInfo[];
+}
+
+/** Daily usage breakdown entry returned by `GET /v1/usage`. */
+export interface UsageDay {
+  day: string;
+  requests: number;
+  questions: number;
+  errors: number;
+  input_tokens: number;
 }
 
 /** Payload returned by `GET /v1/usage`. */
 export interface UsageResponse {
-  credits_remaining: number;
-  usage_30d?: {
-    input_tokens: number;
-    requests: number;
-  };
+  credit_balance: number;
+  free_runs_remaining: number;
+  unit: string;
+  plan: string;
+  days: UsageDay[];
   [key: string]: unknown;
 }

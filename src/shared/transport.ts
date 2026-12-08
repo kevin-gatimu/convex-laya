@@ -329,7 +329,7 @@ export class HttpLayaTransport implements LayaTransport {
     if (
       typeof json !== "object" ||
       json === null ||
-      !Array.isArray((json as ModelsResponse).models)
+      !Array.isArray((json as ModelsResponse).data)
     ) {
       throw new LayaValidationError("Invalid /v1/models response payload");
     }
@@ -344,7 +344,8 @@ export class HttpLayaTransport implements LayaTransport {
     if (
       typeof json !== "object" ||
       json === null ||
-      typeof (json as UsageResponse).credits_remaining !== "number"
+      typeof (json as UsageResponse).credit_balance !== "number" ||
+      !Array.isArray((json as UsageResponse).days)
     ) {
       throw new LayaValidationError("Invalid /v1/usage response payload");
     }
@@ -491,10 +492,12 @@ export class FakeLayaTransport implements LayaTransport {
       return await this.#handlers.models();
     }
     return {
-      models: [
-        { id: "english", context_window: 512 },
-        { id: "multilingual", context_window: 1024 },
-        { id: "typed-decisions", context_window: 1024 },
+      object: "list",
+      routing: 'auto (script + language detection) unless "model" is set',
+      data: [
+        { id: "english", context_tokens: 512, default: true },
+        { id: "multilingual", context_tokens: 1024, default: false },
+        { id: "typed-decisions", context_tokens: 1024, default: false },
       ],
     };
   }
@@ -505,8 +508,11 @@ export class FakeLayaTransport implements LayaTransport {
       return await this.#handlers.usage();
     }
     return {
-      credits_remaining: 10_000,
-      usage_30d: { input_tokens: 0, requests: 0 },
+      credit_balance: 10_000,
+      free_runs_remaining: 0,
+      unit: "input_token",
+      plan: "free",
+      days: [],
     };
   }
 }

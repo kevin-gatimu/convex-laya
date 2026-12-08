@@ -1,19 +1,34 @@
 {
-  "models": [
+  "object": "list",
+  "routing": "auto (script + language detection) unless \"model\" is set",
+  "data": [
     {
       "id": "english",
-      "description": "Low-latency English System 1 checkpoint",
-      "context_window": 512
+      "repo": "convaiinnovations/laya",
+      "backbone": "ModernBERT-large",
+      "parameters": "421M",
+      "context_tokens": 512,
+      "languages": "English",
+      "default": true
     },
     {
       "id": "multilingual",
-      "description": "Multilingual System 1 checkpoint",
-      "context_window": 1024
+      "repo": "convaiinnovations/laya (multilingual/)",
+      "backbone": "mmBERT-base",
+      "parameters": "322M",
+      "context_tokens": 1024,
+      "languages": "100+ languages",
+      "default": false
     },
     {
       "id": "typed-decisions",
-      "description": "Typed structured decision checkpoint",
-      "context_window": 1024
+      "repo": "convaiinnovations/laya (typed-decisions/)",
+      "backbone": "ModernBERT-large",
+      "parameters": "421M",
+      "context_tokens": 1024,
+      "languages": "English",
+      "default": false,
+      "note": "Fine-tuned on four typed-decision workflows; selected only when requested with \"model\"."
     }
   ]
 }

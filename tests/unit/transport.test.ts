@@ -99,8 +99,8 @@ describe("HttpLayaTransport security & wire contract", () => {
     const models = await transport.models();
     const usage = await transport.usage();
 
-    expect(models.models).toHaveLength(3);
-    expect(usage.credits_remaining).toBe(48250);
+    expect(models.data).toHaveLength(3);
+    expect(usage.credit_balance).toBe(5825);
     expect(seenHeaders[0]).toEqual({
       url: `${LAYA_STUDIO_BASE_URL}/v1/models`,
       auth: undefined,

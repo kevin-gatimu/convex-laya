@@ -95,27 +95,40 @@ export const decide = action({
 export const models = action({
   args: {},
   returns: v.object({
-    models: v.array(v.any()),
+    object: v.string(),
+    routing: v.optional(v.string()),
+    data: v.array(v.any()),
   }),
   handler: async () => {
     try {
       const transport = resolveTransport();
-      return await transport.models();
+      const result = await transport.models();
+      return {
+        object: result.object,
+        ...(result.routing !== undefined ? { routing: result.routing } : {}),
+        data: result.data,
+      };
     } catch (err) {
       return rethrowSanitized(err);
     }
   },
 });
 
-/** Fetches authenticated Laya Studio workspace credits and 30-day usage. */
+/** Fetches authenticated Laya Studio workspace credits and daily usage. */
 export const usage = action({
   args: {},
   returns: v.object({
-    credits_remaining: v.number(),
-    usage_30d: v.optional(
+    credit_balance: v.number(),
+    free_runs_remaining: v.number(),
+    unit: v.string(),
+    plan: v.string(),
+    days: v.array(
       v.object({
-        input_tokens: v.number(),
+        day: v.string(),
         requests: v.number(),
+        questions: v.number(),
+        errors: v.number(),
+        input_tokens: v.number(),
       }),
     ),
   }),
@@ -124,15 +137,17 @@ export const usage = action({
       const transport = resolveTransport();
       const result = await transport.usage();
       return {
-        credits_remaining: result.credits_remaining,
-        ...(result.usage_30d !== undefined
-          ? {
-              usage_30d: {
-                input_tokens: result.usage_30d.input_tokens,
-                requests: result.usage_30d.requests,
-              },
-            }
-          : {}),
+        credit_balance: result.credit_balance,
+        free_runs_remaining: result.free_runs_remaining,
+        unit: result.unit,
+        plan: result.plan,
+        days: result.days.map((d) => ({
+          day: d.day,
+          requests: d.requests,
+          questions: d.questions,
+          errors: d.errors,
+          input_tokens: d.input_tokens,
+        })),
       };
     } catch (err) {
       return rethrowSanitized(err);

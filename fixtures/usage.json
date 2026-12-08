@@ -1,7 +1,15 @@
 {
-  "credits_remaining": 48250,
-  "usage_30d": {
-    "input_tokens": 124500,
-    "requests": 980
-  }
+  "credit_balance": 5825,
+  "free_runs_remaining": 0,
+  "unit": "input_token",
+  "plan": "free",
+  "days": [
+    {
+      "day": "2026-12-08",
+      "requests": 1,
+      "questions": 2,
+      "errors": 0,
+      "input_tokens": 175
+    }
+  ]
 }

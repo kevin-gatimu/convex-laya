@@ -17,11 +17,20 @@ export class LayaError extends Error {
 export class LayaAPIError extends LayaError {
   readonly status: number;
   readonly code: string;
+  readonly retryAfterMs?: number;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    retryAfterMs?: number,
+  ) {
     super(message);
     this.status = status;
     this.code = code;
+    if (retryAfterMs !== undefined) {
+      this.retryAfterMs = retryAfterMs;
+    }
   }
 }
 

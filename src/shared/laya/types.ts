@@ -153,7 +153,16 @@ export interface BatchPredictionResponse<Q extends Questions = Questions> {
 
 /** Bucket keys supported in `MinConfidenceMap`. */
 export type MinConfidenceBucketKey =
-  "default" | "noul" | `choice:${string}` | `score:${string}`;
+  | "default"
+  | "noul"
+  | "choice:2"
+  | "choice:3-5"
+  | "choice:6-10"
+  | "choice:11-20"
+  | "choice:21+"
+  | "score:2-5"
+  | "score:6-10"
+  | "score:11+";
 
 /** Per-bucket confidence threshold map. */
 export type MinConfidenceMap = Partial<Record<MinConfidenceBucketKey, number>>;

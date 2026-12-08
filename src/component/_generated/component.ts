@@ -154,4 +154,251 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
         Name
       >;
     };
+    read: {
+      get: FunctionReference<
+        "query",
+        "internal",
+        {
+          configHash?: string;
+          docId: string;
+          index: string;
+          options?: {
+            batchSize?: number;
+            confidenceMetric?: "confidence" | "maxProbability";
+            headMaxLen?: number;
+            lang?: string;
+            maxLen?: number;
+            minConfidence?: number | Record<string, number>;
+            model?: string;
+            onDecidedHandle?: string;
+            reviewOnTruncated: boolean;
+            reviewOnUnevaluated: boolean;
+            task?: string;
+          };
+          questions?: Record<string, any>;
+          scope: string;
+        },
+        {
+          answers?: any;
+          checkpoint?: string;
+          decidedAt?: number;
+          error?: {
+            category:
+              | "validation"
+              | "config"
+              | "quota"
+              | "rate_limited"
+              | "timeout"
+              | "upstream"
+              | "contract";
+            message: string;
+            status?: number;
+          };
+          needsReview: boolean;
+          region?: string;
+          status:
+            "missing" | "stale" | "pending" | "inflight" | "decided" | "failed";
+          truncated: boolean;
+        },
+        Name
+      >;
+      getMany: FunctionReference<
+        "query",
+        "internal",
+        {
+          configHash?: string;
+          docIds: Array<string>;
+          index: string;
+          options?: {
+            batchSize?: number;
+            confidenceMetric?: "confidence" | "maxProbability";
+            headMaxLen?: number;
+            lang?: string;
+            maxLen?: number;
+            minConfidence?: number | Record<string, number>;
+            model?: string;
+            onDecidedHandle?: string;
+            reviewOnTruncated: boolean;
+            reviewOnUnevaluated: boolean;
+            task?: string;
+          };
+          questions?: Record<string, any>;
+          scope: string;
+        },
+        Array<{
+          answers?: any;
+          checkpoint?: string;
+          decidedAt?: number;
+          error?: {
+            category:
+              | "validation"
+              | "config"
+              | "quota"
+              | "rate_limited"
+              | "timeout"
+              | "upstream"
+              | "contract";
+            message: string;
+            status?: number;
+          };
+          needsReview: boolean;
+          region?: string;
+          status:
+            "missing" | "stale" | "pending" | "inflight" | "decided" | "failed";
+          truncated: boolean;
+        }>,
+        Name
+      >;
+      list: FunctionReference<
+        "query",
+        "internal",
+        {
+          configHash?: string;
+          filter: { label?: string; max?: number; min?: number };
+          index: string;
+          options?: {
+            batchSize?: number;
+            confidenceMetric?: "confidence" | "maxProbability";
+            headMaxLen?: number;
+            lang?: string;
+            maxLen?: number;
+            minConfidence?: number | Record<string, number>;
+            model?: string;
+            onDecidedHandle?: string;
+            reviewOnTruncated: boolean;
+            reviewOnUnevaluated: boolean;
+            task?: string;
+          };
+          order?: "asc" | "desc";
+          paginationOpts: {
+            cursor: string | null;
+            endCursor?: string | null;
+            id?: number;
+            maximumBytesRead?: number;
+            maximumRowsRead?: number;
+            numItems: number;
+          };
+          question: string;
+          questionType: "choice" | "score" | "noul";
+          questions?: Record<string, any>;
+          scope: string;
+        },
+        {
+          continueCursor: string;
+          isDone: boolean;
+          page: Array<{
+            answerConfidence: number;
+            docId: string;
+            label: string;
+            value: number;
+          }>;
+        },
+        Name
+      >;
+      needsReview: FunctionReference<
+        "query",
+        "internal",
+        {
+          configHash?: string;
+          index: string;
+          options?: {
+            batchSize?: number;
+            confidenceMetric?: "confidence" | "maxProbability";
+            headMaxLen?: number;
+            lang?: string;
+            maxLen?: number;
+            minConfidence?: number | Record<string, number>;
+            model?: string;
+            onDecidedHandle?: string;
+            reviewOnTruncated: boolean;
+            reviewOnUnevaluated: boolean;
+            task?: string;
+          };
+          paginationOpts: {
+            cursor: string | null;
+            endCursor?: string | null;
+            id?: number;
+            maximumBytesRead?: number;
+            maximumRowsRead?: number;
+            numItems: number;
+          };
+          questions?: Record<string, any>;
+          scope: string;
+        },
+        {
+          continueCursor: string;
+          isDone: boolean;
+          page: Array<{
+            answers?: any;
+            checkpoint?: string;
+            decidedAt?: number;
+            docId: string;
+            status: "pending" | "inflight" | "decided" | "failed";
+            truncated: boolean;
+          }>;
+        },
+        Name
+      >;
+      pruneStaleRevisions: FunctionReference<
+        "mutation",
+        "internal",
+        {
+          activeConfigHash?: string;
+          index: string;
+          limit?: number;
+          options?: {
+            batchSize?: number;
+            confidenceMetric?: "confidence" | "maxProbability";
+            headMaxLen?: number;
+            lang?: string;
+            maxLen?: number;
+            minConfidence?: number | Record<string, number>;
+            model?: string;
+            onDecidedHandle?: string;
+            reviewOnTruncated: boolean;
+            reviewOnUnevaluated: boolean;
+            task?: string;
+          };
+          questions?: Record<string, any>;
+          scope: string;
+        },
+        { deleted: number; hasMore: boolean },
+        Name
+      >;
+      top: FunctionReference<
+        "query",
+        "internal",
+        {
+          configHash?: string;
+          filter: { label?: string; max?: number; min?: number };
+          index: string;
+          limit?: number;
+          options?: {
+            batchSize?: number;
+            confidenceMetric?: "confidence" | "maxProbability";
+            headMaxLen?: number;
+            lang?: string;
+            maxLen?: number;
+            minConfidence?: number | Record<string, number>;
+            model?: string;
+            onDecidedHandle?: string;
+            reviewOnTruncated: boolean;
+            reviewOnUnevaluated: boolean;
+            task?: string;
+          };
+          order?: "asc" | "desc";
+          question: string;
+          questionType: "choice" | "score" | "noul";
+          questions?: Record<string, any>;
+          scope: string;
+        },
+        Array<{
+          answerConfidence: number;
+          docId: string;
+          label: string;
+          value: number;
+        }>,
+        Name
+      >;
+    };
   };

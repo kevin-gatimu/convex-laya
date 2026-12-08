@@ -51,6 +51,7 @@ try {
       devDependencies: {
         "@edge-runtime/vm": manifest.devDependencies["@edge-runtime/vm"],
         "@types/node": manifest.devDependencies["@types/node"],
+        "@types/react": "^19.0.0",
         "convex-test": manifest.devDependencies["convex-test"],
         typescript: manifest.devDependencies.typescript,
         vite: manifest.devDependencies.vite,
@@ -90,13 +91,21 @@ try {
     join(consumer, "config-check.ts"),
     `import component from "convex-laya/convex.config";
 import componentJs from "convex-laya/convex.config.js";
+import type {
+  REACT_HOOKS_VERSION,
+  useDecision,
+  useReviewQueue,
+} from "convex-laya/react";
 export { component, componentJs };
+export type { REACT_HOOKS_VERSION, useDecision, useReviewQueue };
 `,
   );
 
   await writeFile(
     join(consumer, "smoke.test.ts"),
-    `import { describe, expect, it } from "vitest";
+    `import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { describe, expect, it } from "vitest";
 import { defineTestApp } from "convex-test";
 import { defineSchema } from "convex/server";
 import {
@@ -112,13 +121,12 @@ import {
   validatePrediction,
   LayaValidationError,
 } from "convex-laya";
-import { REACT_HOOKS_VERSION } from "convex-laya/react";
 import componentTest, { register } from "convex-laya/test";
 import type { ComponentApi } from "convex-laya/_generated/component";
 import type { ComponentApi as ComponentApiJs } from "convex-laya/_generated/component.js";
 
 describe("packed convex-laya consumer", () => {
-  it("resolves all exported subpaths and runs laya.decide() via convex-test", async () => {
+  it("resolves all exported subpaths without react runtime and runs laya.decide() via convex-test", async () => {
     expect(typeof Laya).toBe("function");
     expect(typeof choice).toBe("function");
     expect(typeof score).toBe("function");
@@ -129,9 +137,12 @@ describe("packed convex-laya consumer", () => {
     expect(typeof validateQuestions).toBe("function");
     expect(typeof validatePrediction).toBe("function");
     expect(typeof LayaValidationError).toBe("function");
-    expect(typeof REACT_HOOKS_VERSION).toBe("string");
     expect(typeof register).toBe("function");
     expect(componentTest.register).toBe(register);
+
+    const require = createRequire(import.meta.url);
+    const clientEntry = readFileSync(require.resolve("convex-laya"), "utf8");
+    expect(clientEntry).not.toMatch(/from ["']react|from ["']convex\\/react/);
 
     const app = defineTestApp({
       schema: defineSchema({}),

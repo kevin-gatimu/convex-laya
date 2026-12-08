@@ -21,3 +21,7 @@ All notable changes to this project will be documented in this file.
   `apply.applyResults` with abstention/truncation gating and `onDecided`
   callback scheduling, daily token budget circuit breaker, and 5-minute lease
   recovery cron (`crons.recoverExpiredLeases`).
+- Reactive read queries (`get`, `getMany`, `list`, `top`, `needsReview`),
+  bounded `pruneStaleRevisions` cleanup, typed `LayaIndex` read wrappers with
+  compile-time question filter enforcement, and optional `convex-laya/react`
+  hooks (`useDecision`, `useReviewQueue`).

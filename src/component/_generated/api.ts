@@ -9,6 +9,8 @@
  */
 
 import type * as decide from "../decide.js";
+import type * as dispatch from "../dispatch.js";
+import type * as enqueue from "../enqueue.js";
 
 import type {
   ApiFromModules,
@@ -19,6 +21,8 @@ import { anyApi, componentsGeneric } from "convex/server";
 
 const fullApi: ApiFromModules<{
   decide: typeof decide;
+  dispatch: typeof dispatch;
+  enqueue: typeof enqueue;
 }> = anyApi as any;
 
 /**

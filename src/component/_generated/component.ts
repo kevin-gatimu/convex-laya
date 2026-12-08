@@ -46,7 +46,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
         "action",
         "internal",
         {},
-        { models: Array<any> },
+        { data: Array<any>; object: string; routing?: string },
         Name
       >;
       usage: FunctionReference<
@@ -54,8 +54,86 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
         "internal",
         {},
         {
-          credits_remaining: number;
-          usage_30d?: { input_tokens: number; requests: number };
+          credit_balance: number;
+          days: Array<{
+            day: string;
+            errors: number;
+            input_tokens: number;
+            questions: number;
+            requests: number;
+          }>;
+          free_runs_remaining: number;
+          plan: string;
+          unit: string;
+        },
+        Name
+      >;
+    };
+    enqueue: {
+      enqueue: FunctionReference<
+        "mutation",
+        "internal",
+        {
+          configHash?: string;
+          docId: string;
+          forceRetry?: boolean;
+          index: string;
+          options: {
+            headMaxLen?: number;
+            lang?: string;
+            maxLen?: number;
+            minConfidence?: number | Record<string, number>;
+            model?: string;
+            reviewOnTruncated: boolean;
+            reviewOnUnevaluated: boolean;
+            task?: string;
+          };
+          oversizedState?: "fail" | "truncate";
+          questions: Record<string, any>;
+          scope: string;
+          serializedState: string;
+        },
+        {
+          configHash: string;
+          generation: string;
+          status: "enqueued" | "deduped" | "failed";
+        },
+        Name
+      >;
+      remove: FunctionReference<
+        "mutation",
+        "internal",
+        { docId: string; index: string; scope: string },
+        { removed: boolean },
+        Name
+      >;
+      retry: FunctionReference<
+        "mutation",
+        "internal",
+        {
+          configHash?: string;
+          docId: string;
+          forceRetry?: boolean;
+          index: string;
+          options: {
+            headMaxLen?: number;
+            lang?: string;
+            maxLen?: number;
+            minConfidence?: number | Record<string, number>;
+            model?: string;
+            reviewOnTruncated: boolean;
+            reviewOnUnevaluated: boolean;
+            task?: string;
+          };
+          oversizedState?: "fail" | "truncate";
+          questions: Record<string, any>;
+          scope: string;
+          serializedState: string;
+        },
+        {
+          configHash: string;
+          generation: string;
+          status: "enqueued" | "deduped" | "failed";
         },
         Name
       >;

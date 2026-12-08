@@ -22,4 +22,42 @@ import type { FunctionReference } from "convex/server";
  * ```
  */
 export type ComponentApi<Name extends string | undefined = string | undefined> =
-  {};
+  {
+    decide: {
+      decide: FunctionReference<
+        "action",
+        "internal",
+        {
+          lang?: string;
+          model?: "english" | "multilingual" | "typed-decisions";
+          questions: Record<string, any>;
+          residency?: "ch";
+          state: any;
+        },
+        {
+          creditsCharged?: number;
+          data: any;
+          freeRunsRemaining?: number;
+          region?: string;
+        },
+        Name
+      >;
+      models: FunctionReference<
+        "action",
+        "internal",
+        {},
+        { models: Array<any> },
+        Name
+      >;
+      usage: FunctionReference<
+        "action",
+        "internal",
+        {},
+        {
+          credits_remaining: number;
+          usage_30d?: { input_tokens: number; requests: number };
+        },
+        Name
+      >;
+    };
+  };

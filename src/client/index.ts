@@ -5,18 +5,24 @@ import {
   type GenericActionCtx,
   type GenericDataModel,
   type GenericMutationCtx,
+  type GenericQueryCtx,
+  type PaginationOptions,
   type TableNamesInDataModel,
 } from "convex/server";
 import type { GenericId } from "convex/values";
 import type { ComponentApi } from "../component/_generated/component.js";
 import type {
+  Answers,
+  ChoiceQuestion,
   DecisionResponse,
   MinConfidence,
   ModelsResponse,
+  Question,
   Questions,
   State,
   UsageResponse,
 } from "../shared/laya/types.js";
+import { LayaValidationError } from "../shared/laya/errors.js";
 import {
   serializeState,
   validateLang,
@@ -47,6 +53,86 @@ export type RunMutationCtx = Pick<
   GenericMutationCtx<GenericDataModel>,
   "runMutation"
 >;
+
+/** Minimal Convex query context required to run `LayaIndex` reactive read operations. */
+export type RunQueryCtx = Pick<
+  GenericQueryCtx<GenericDataModel>,
+  "runQuery"
+> & {
+  runMutation?: never;
+  runAction?: never;
+};
+
+/** Status returned by `LayaIndex.get()` and `LayaIndex.getMany()`. */
+export type DecisionStatus =
+  "missing" | "stale" | "pending" | "inflight" | "decided" | "failed";
+
+/** Sanitized error metadata stored on failed decisions. */
+export interface DecisionError {
+  category:
+    | "validation"
+    | "config"
+    | "quota"
+    | "rate_limited"
+    | "timeout"
+    | "upstream"
+    | "contract";
+  status?: number;
+  message: string;
+}
+
+/** Typed decision state returned by `LayaIndex.get()` and `LayaIndex.getMany()`. */
+export interface DecisionResult<Q extends Questions = Questions> {
+  status: DecisionStatus;
+  answers?: Answers<Q>;
+  needsReview: boolean;
+  truncated: boolean;
+  checkpoint?: string;
+  region?: string;
+  error?: DecisionError;
+  decidedAt?: number;
+}
+
+/** Extracts literal choice labels from a `ChoiceQuestion`. */
+export type ChoiceLabel<Q extends ChoiceQuestion> =
+  Q["criteria"] extends readonly (infer L extends string)[]
+    ? L
+    : Q["criteria"] extends Record<infer L extends string, unknown>
+      ? L
+      : string;
+
+/** Compile-time checked filter for `LayaIndex.list()` and `LayaIndex.top()`. */
+export type QuestionFilter<Q extends Question> = Q extends ChoiceQuestion
+  ? { label: ChoiceLabel<Q>; min?: number; max?: number }
+  : { min?: number; max?: number; label?: never };
+
+/** Row returned by `LayaIndex.list()` and `LayaIndex.top()`. */
+export interface AnswerIndexEntry<TableName extends string = string> {
+  docId: GenericId<TableName>;
+  label: string;
+  value: number;
+  answerConfidence: number;
+}
+
+/** Row returned by `LayaIndex.needsReview()`. */
+export interface ReviewQueueEntry<
+  TableName extends string = string,
+  Q extends Questions = Questions,
+> {
+  docId: GenericId<TableName>;
+  status: "pending" | "inflight" | "decided" | "failed";
+  answers?: Answers<Q>;
+  truncated: boolean;
+  checkpoint?: string;
+  decidedAt?: number;
+}
+
+/** Cursor-paginated result returned by `LayaIndex.list()` and `LayaIndex.needsReview()`. */
+export interface PaginatedResult<T> {
+  page: T[];
+  isDone: boolean;
+  continueCursor: string;
+}
 
 /** Options configuring a `Laya` client instance. */
 export interface LayaOptions {
@@ -305,6 +391,218 @@ export class LayaIndex<
         doc: change.newDoc,
       });
     };
+  }
+
+  #normalizeDecisionResult(raw: {
+    status: DecisionStatus;
+    answers?: unknown;
+    needsReview: boolean;
+    truncated: boolean;
+    checkpoint?: string;
+    region?: string;
+    error?: DecisionError;
+    decidedAt?: number;
+  }): DecisionResult<Q> {
+    return {
+      status: raw.status,
+      ...(raw.answers !== undefined
+        ? { answers: this.answers(raw.answers) }
+        : {}),
+      needsReview: raw.needsReview,
+      truncated: raw.truncated,
+      ...(raw.checkpoint !== undefined ? { checkpoint: raw.checkpoint } : {}),
+      ...(raw.region !== undefined ? { region: raw.region } : {}),
+      ...(raw.error !== undefined ? { error: raw.error } : {}),
+      ...(raw.decidedAt !== undefined ? { decidedAt: raw.decidedAt } : {}),
+    };
+  }
+
+  /**
+   * Fetches the active-revision decision state for `args.docId`, returning
+   * `status: "missing"` or `"stale"` when absent or from a retired revision.
+   */
+  async get(
+    ctx: RunQueryCtx,
+    args: {
+      docId: GenericId<TableName>;
+      scope?: string;
+    },
+  ): Promise<DecisionResult<Q>> {
+    const raw = await ctx.runQuery(this.component.read.get, {
+      scope: args.scope ?? "default",
+      index: this.tableName,
+      docId: args.docId,
+      questions: this.config.questions,
+      options: this.#baseOptionsPayload,
+    });
+    return this.#normalizeDecisionResult(raw);
+  }
+
+  /**
+   * Fetches active-revision decision states for up to 256 records aligned 1:1
+   * with `args.docIds`.
+   */
+  async getMany(
+    ctx: RunQueryCtx,
+    args: {
+      docIds: GenericId<TableName>[];
+      scope?: string;
+    },
+  ): Promise<DecisionResult<Q>[]> {
+    const rawList = await ctx.runQuery(this.component.read.getMany, {
+      scope: args.scope ?? "default",
+      index: this.tableName,
+      docIds: args.docIds,
+      questions: this.config.questions,
+      options: this.#baseOptionsPayload,
+    });
+    return rawList.map((raw) => this.#normalizeDecisionResult(raw));
+  }
+
+  /**
+   * Cursor-paginated reactive query over `answerIndex`, enforcing
+   * question-type-specific filters (`choice` requires literal `label`; `score`
+   * and `noul` accept `{ min?, max? }`).
+   */
+  async list<K extends keyof Q & string>(
+    ctx: RunQueryCtx,
+    question: K,
+    filter: QuestionFilter<Q[K]> & { scope?: string; order?: "asc" | "desc" },
+    paginationOpts: PaginationOptions,
+  ): Promise<PaginatedResult<AnswerIndexEntry<TableName>>> {
+    const qSpec = this.config.questions[question];
+    const label =
+      "label" in filter && typeof filter.label === "string"
+        ? filter.label
+        : undefined;
+    const raw = await ctx.runQuery(this.component.read.list, {
+      scope: filter.scope ?? "default",
+      index: this.tableName,
+      question,
+      questionType: qSpec.type,
+      filter: {
+        ...(label !== undefined ? { label } : {}),
+        ...(filter.min !== undefined ? { min: filter.min } : {}),
+        ...(filter.max !== undefined ? { max: filter.max } : {}),
+      },
+      ...(filter.order !== undefined ? { order: filter.order } : {}),
+      paginationOpts,
+      questions: this.config.questions,
+      options: this.#baseOptionsPayload,
+    });
+    return {
+      page: raw.page.map((entry) => ({
+        ...entry,
+        docId: entry.docId as GenericId<TableName>,
+      })),
+      isDone: raw.isDone,
+      continueCursor: raw.continueCursor,
+    };
+  }
+
+  /**
+   * Bounded leaderboard query over `answerIndex` without cursor plumbing
+   * (default `limit: 20`, max `256`).
+   */
+  async top<K extends keyof Q & string>(
+    ctx: RunQueryCtx,
+    question: K,
+    args: QuestionFilter<Q[K]> & {
+      scope?: string;
+      order?: "asc" | "desc";
+      limit?: number;
+    },
+  ): Promise<AnswerIndexEntry<TableName>[]> {
+    const qSpec = this.config.questions[question];
+    const label =
+      "label" in args && typeof args.label === "string"
+        ? args.label
+        : undefined;
+    const rows = await ctx.runQuery(this.component.read.top, {
+      scope: args.scope ?? "default",
+      index: this.tableName,
+      question,
+      questionType: qSpec.type,
+      filter: {
+        ...(label !== undefined ? { label } : {}),
+        ...(args.min !== undefined ? { min: args.min } : {}),
+        ...(args.max !== undefined ? { max: args.max } : {}),
+      },
+      ...(args.order !== undefined ? { order: args.order } : {}),
+      ...(args.limit !== undefined ? { limit: args.limit } : {}),
+      questions: this.config.questions,
+      options: this.#baseOptionsPayload,
+    });
+    return rows.map((entry) => ({
+      ...entry,
+      docId: entry.docId as GenericId<TableName>,
+    }));
+  }
+
+  /**
+   * Cursor-paginated review queue returning active-revision decisions flagged
+   * for review ordered by `decidedAt` descending.
+   */
+  async needsReview(
+    ctx: RunQueryCtx,
+    args: {
+      scope?: string;
+      paginationOpts: PaginationOptions;
+    },
+  ): Promise<PaginatedResult<ReviewQueueEntry<TableName, Q>>> {
+    const raw = await ctx.runQuery(this.component.read.needsReview, {
+      scope: args.scope ?? "default",
+      index: this.tableName,
+      paginationOpts: args.paginationOpts,
+      questions: this.config.questions,
+      options: this.#baseOptionsPayload,
+    });
+    return {
+      page: raw.page.map((entry) => ({
+        docId: entry.docId as GenericId<TableName>,
+        status: entry.status,
+        ...(entry.answers !== undefined
+          ? { answers: this.answers(entry.answers) }
+          : {}),
+        truncated: entry.truncated,
+        ...(entry.checkpoint !== undefined
+          ? { checkpoint: entry.checkpoint }
+          : {}),
+        ...(entry.decidedAt !== undefined
+          ? { decidedAt: entry.decidedAt }
+          : {}),
+      })),
+      isDone: raw.isDone,
+      continueCursor: raw.continueCursor,
+    };
+  }
+
+  /**
+   * Deletes retired-revision `answerIndex` rows for `(scope, index)` in bounded
+   * batches without touching active revision rows.
+   */
+  async pruneStaleRevisions(
+    ctx: RunMutationCtx,
+    args: { scope?: string; limit?: number } = {},
+  ): Promise<{ deleted: number; hasMore: boolean }> {
+    return await ctx.runMutation(this.component.read.pruneStaleRevisions, {
+      scope: args.scope ?? "default",
+      index: this.tableName,
+      questions: this.config.questions,
+      options: this.#baseOptionsPayload,
+      ...(args.limit !== undefined ? { limit: args.limit } : {}),
+    });
+  }
+
+  /**
+   * Decodes a raw `answers` payload (for example inside an `onDecided`
+   * mutation) into strongly typed `Answers<Q>` with `score.level` populated.
+   */
+  answers(raw: unknown): Answers<Q> {
+    if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+      throw new LayaValidationError("Expected decision answers object");
+    }
+    return augmentScoreLevels(raw as Answers<Q>, this.config.questions);
   }
 }
 

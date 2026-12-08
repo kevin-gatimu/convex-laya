@@ -14,6 +14,7 @@ import type * as crons from "../crons.js";
 import type * as decide from "../decide.js";
 import type * as dispatch from "../dispatch.js";
 import type * as enqueue from "../enqueue.js";
+import type * as read from "../read.js";
 
 import type {
   ApiFromModules,
@@ -29,6 +30,7 @@ const fullApi: ApiFromModules<{
   decide: typeof decide;
   dispatch: typeof dispatch;
   enqueue: typeof enqueue;
+  read: typeof read;
 }> = anyApi as any;
 
 /**

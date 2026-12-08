@@ -138,10 +138,12 @@ export async function computeConfigHash(
   options: Record<string, unknown>,
   backendRevision: string,
 ): Promise<string> {
+  const { onDecidedHandle: _ignoredHandle, ...hashableOptions } = options;
+  void _ignoredHandle;
   const canonical = canonicalizeConfigValue({
     backendRevision,
     questions,
-    options,
+    options: hashableOptions,
   });
   return sha256Hex(canonical);
 }

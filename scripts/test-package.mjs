@@ -71,7 +71,7 @@ try {
         skipLibCheck: true,
         types: ["node", "vite/client"],
       },
-      include: ["smoke.test.ts"],
+      include: ["smoke.test.ts", "config-check.ts"],
     }),
   );
 
@@ -87,27 +87,94 @@ try {
   );
 
   await writeFile(
+    join(consumer, "config-check.ts"),
+    `import component from "convex-laya/convex.config";
+import componentJs from "convex-laya/convex.config.js";
+export { component, componentJs };
+`,
+  );
+
+  await writeFile(
     join(consumer, "smoke.test.ts"),
     `import { describe, expect, it } from "vitest";
-import { validateQuestions, validatePrediction, LayaValidationError } from "convex-laya";
-import component from "convex-laya/convex.config";
-import componentJs from "convex-laya/convex.config.js";
+import { defineTestApp } from "convex-test";
+import { defineSchema } from "convex/server";
+import {
+  Laya,
+  choice,
+  score,
+  noul,
+  defineQuestions,
+  HttpLayaTransport,
+  FakeLayaTransport,
+  setLayaTransportOverride,
+  validateQuestions,
+  validatePrediction,
+  LayaValidationError,
+} from "convex-laya";
 import { REACT_HOOKS_VERSION } from "convex-laya/react";
 import componentTest, { register } from "convex-laya/test";
 import type { ComponentApi } from "convex-laya/_generated/component";
 import type { ComponentApi as ComponentApiJs } from "convex-laya/_generated/component.js";
 
 describe("packed convex-laya consumer", () => {
-  it("resolves all exported subpaths cleanly", () => {
-    expect(component).toBe(componentJs);
+  it("resolves all exported subpaths and runs laya.decide() via convex-test", async () => {
+    expect(typeof Laya).toBe("function");
+    expect(typeof choice).toBe("function");
+    expect(typeof score).toBe("function");
+    expect(typeof noul).toBe("function");
+    expect(typeof defineQuestions).toBe("function");
+    expect(typeof HttpLayaTransport).toBe("function");
+    expect(typeof FakeLayaTransport).toBe("function");
     expect(typeof validateQuestions).toBe("function");
     expect(typeof validatePrediction).toBe("function");
     expect(typeof LayaValidationError).toBe("function");
     expect(typeof REACT_HOOKS_VERSION).toBe("string");
     expect(typeof register).toBe("function");
     expect(componentTest.register).toBe(register);
-    const _typeCheck: ComponentApi | ComponentApiJs | null = null;
-    expect(_typeCheck).toBeNull();
+
+    const app = defineTestApp({
+      schema: defineSchema({}),
+      components: { laya: componentTest },
+    });
+    const ref: ComponentApi & ComponentApiJs = app.components.laya;
+    const { createTest } = app.defineModules({});
+    const laya = new Laya(ref);
+    const qs = defineQuestions({
+      dept: choice("Team?", ["billing", "tech"]),
+    });
+
+    setLayaTransportOverride(
+      new FakeLayaTransport({
+        predict: async () => ({
+          data: {
+            id: "dec_pkg_1",
+            model: "laya-rl-agent",
+            answers: {
+              dept: {
+                type: "choice",
+                choice: "billing",
+                probabilities: { billing: 0.9, tech: 0.1 },
+                confidence: 0.85,
+              },
+            },
+            usage: { input_tokens: 12, output_tokens: 0 },
+          } as never,
+          region: "ch",
+        }),
+      }),
+    );
+
+    try {
+      const t = createTest();
+      const res = await t.action(async (ctx) => {
+        return await laya.decide(ctx, { state: "refund", questions: qs });
+      });
+      expect(res.region).toBe("ch");
+      expect(res.data.answers.dept.choice).toBe("billing");
+    } finally {
+      setLayaTransportOverride(null);
+    }
   });
 });
 `,

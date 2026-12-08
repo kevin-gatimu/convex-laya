@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "unauthorized",
+    "message": "Missing, malformed, or revoked Laya Studio API key"
+  }
+}

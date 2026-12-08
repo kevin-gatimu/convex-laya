@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "payload_too_large",
+    "message": "Request body exceeds the 512 KB hosted limit"
+  }
+}

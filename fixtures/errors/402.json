@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "insufficient_credits",
+    "message": "Workspace credit balance cannot cover estimated input tokens"
+  }
+}

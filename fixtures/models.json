@@ -1,0 +1,19 @@
+{
+  "models": [
+    {
+      "id": "english",
+      "description": "Low-latency English System 1 checkpoint",
+      "context_window": 512
+    },
+    {
+      "id": "multilingual",
+      "description": "Multilingual System 1 checkpoint",
+      "context_window": 1024
+    },
+    {
+      "id": "typed-decisions",
+      "description": "Typed structured decision checkpoint",
+      "context_window": 1024
+    }
+  ]
+}

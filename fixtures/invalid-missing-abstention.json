@@ -1,0 +1,20 @@
+{
+  "id": "dec_01j9badabst0001",
+  "model": "laya-rl-agent",
+  "answers": {
+    "department": {
+      "type": "choice",
+      "choice": "billing",
+      "probabilities": {
+        "billing": 0.85,
+        "tech": 0.1,
+        "sales": 0.05
+      },
+      "confidence": 0.81
+    }
+  },
+  "usage": {
+    "input_tokens": 64,
+    "output_tokens": 0
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "unprocessable_entity",
+    "message": "Question specification failed schema validation"
+  }
+}

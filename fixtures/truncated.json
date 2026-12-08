@@ -1,0 +1,27 @@
+{
+  "id": "dec_01j9trunc0001",
+  "model": "laya-rl-agent",
+  "answers": {
+    "department": {
+      "type": "choice",
+      "choice": "billing",
+      "probabilities": {
+        "billing": 0.71,
+        "tech": 0.21,
+        "sales": 0.08
+      },
+      "confidence": 0.67,
+      "abstention": "passed"
+    }
+  },
+  "usage": {
+    "input_tokens": 512,
+    "output_tokens": 0,
+    "truncated": true,
+    "truncated_questions": ["department"]
+  },
+  "routing": {
+    "model": "laya/systemone-en-v1",
+    "reason": "english-fast-path"
+  }
+}

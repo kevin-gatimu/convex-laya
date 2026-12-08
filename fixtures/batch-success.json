@@ -1,0 +1,80 @@
+{
+  "results": [
+    {
+      "id": "dec_01j9batch0001",
+      "model": "laya-rl-agent",
+      "answers": {
+        "department": {
+          "type": "choice",
+          "choice": "billing",
+          "probabilities": {
+            "billing": 0.86,
+            "tech": 0.09,
+            "sales": 0.05
+          },
+          "confidence": 0.82
+        }
+      },
+      "usage": {
+        "input_tokens": 84,
+        "output_tokens": 0
+      },
+      "routing": {
+        "model": "laya/systemone-en-v1",
+        "reason": "english-fast-path"
+      }
+    },
+    {
+      "id": "dec_01j9batch0002",
+      "model": "laya-rl-agent",
+      "answers": {
+        "department": {
+          "type": "choice",
+          "choice": "tech",
+          "probabilities": {
+            "billing": 0.06,
+            "tech": 0.88,
+            "sales": 0.05
+          },
+          "confidence": 0.84
+        }
+      },
+      "usage": {
+        "input_tokens": 92,
+        "output_tokens": 0
+      },
+      "routing": {
+        "model": "laya/systemone-en-v1",
+        "reason": "english-fast-path"
+      }
+    },
+    {
+      "id": "dec_01j9batch0003",
+      "model": "laya-rl-agent",
+      "answers": {
+        "department": {
+          "type": "choice",
+          "choice": "sales",
+          "probabilities": {
+            "billing": 0.08,
+            "tech": 0.11,
+            "sales": 0.81
+          },
+          "confidence": 0.76
+        }
+      },
+      "usage": {
+        "input_tokens": 76,
+        "output_tokens": 0
+      },
+      "routing": {
+        "model": "laya/systemone-en-v1",
+        "reason": "english-fast-path"
+      }
+    }
+  ],
+  "total_usage": {
+    "input_tokens": 252,
+    "output_tokens": 0
+  }
+}

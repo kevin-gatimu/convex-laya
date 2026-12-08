@@ -1,0 +1,51 @@
+{
+  "id": "dec_01j9gated0001",
+  "model": "laya-rl-agent",
+  "answers": {
+    "department": {
+      "type": "choice",
+      "choice": "tech",
+      "probabilities": {
+        "billing": 0.07,
+        "tech": 0.87,
+        "sales": 0.06
+      },
+      "confidence": 0.83,
+      "abstention": "passed"
+    },
+    "urgency": {
+      "type": "score",
+      "score": 1.48,
+      "level": "medium",
+      "legend": {
+        "0": "low",
+        "1": "medium",
+        "2": "high",
+        "3": "critical"
+      },
+      "probabilities": {
+        "0": 0.25,
+        "1": 0.29,
+        "2": 0.26,
+        "3": 0.2
+      },
+      "confidence": 0.31,
+      "abstention": "abstained",
+      "low_confidence": true
+    },
+    "refund": {
+      "type": "noul",
+      "noul": 0.51,
+      "confidence": 0.51,
+      "abstention": "unevaluated"
+    }
+  },
+  "usage": {
+    "input_tokens": 144,
+    "output_tokens": 0
+  },
+  "routing": {
+    "model": "laya/systemone-en-v1",
+    "reason": "english-fast-path"
+  }
+}

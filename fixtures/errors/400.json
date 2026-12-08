@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "invalid_request",
+    "message": "Request contains malformed JSON or exceeds 32 questions / 64 batch items"
+  }
+}

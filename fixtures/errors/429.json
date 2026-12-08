@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "rate_limit_exceeded",
+    "message": "Rate limit of 3000 requests per 10s exceeded",
+    "retry_after": 2
+  }
+}

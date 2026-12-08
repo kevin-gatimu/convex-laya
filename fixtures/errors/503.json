@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "service_unavailable",
+    "message": "Requested Swiss GPU pool temporarily unavailable"
+  }
+}

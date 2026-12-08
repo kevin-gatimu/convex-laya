@@ -1,10 +1,11 @@
-import type {
-  DocumentByName,
-  FunctionReference,
-  GenericActionCtx,
-  GenericDataModel,
-  GenericMutationCtx,
-  TableNamesInDataModel,
+import {
+  createFunctionHandle,
+  type DocumentByName,
+  type FunctionReference,
+  type GenericActionCtx,
+  type GenericDataModel,
+  type GenericMutationCtx,
+  type TableNamesInDataModel,
 } from "convex/server";
 import type { GenericId } from "convex/values";
 import type { ComponentApi } from "../component/_generated/component.js";
@@ -49,9 +50,9 @@ export type RunMutationCtx = Pick<
 
 /** Options configuring a `Laya` client instance. */
 export interface LayaOptions {
-  /** Maximum concurrent Workpool inference batches (used by batch dispatcher). */
+  /** Maximum concurrent Workpool inference batches (default: `2`). */
   maxParallelism?: number;
-  /** Maximum retry attempts for transient upstream errors. */
+  /** Maximum retry attempts for transient upstream errors (default: `5`). */
   maxAttempts?: number;
   /** Optional daily input-token spend circuit breaker across batches. */
   maxDailyInputTokens?: number;
@@ -84,6 +85,8 @@ export interface LayaIndexConfig<
   lang?: string;
   /** Scalar or per-bucket confidence threshold for abstention gating. */
   minConfidence?: MinConfidence;
+  /** Metric compared against `minConfidence` (default: `"confidence"`). */
+  confidenceMetric?: "confidence" | "maxProbability";
   /** Route truncated predictions to `needsReview()` instead of `answerIndex` (default: `true`). */
   reviewOnTruncated?: boolean;
   /** Route unevaluated answers to `needsReview()` instead of `answerIndex` (default: `true`). */
@@ -138,10 +141,17 @@ export class LayaIndex<
   readonly component: ComponentApi;
   readonly tableName: TableName;
   readonly config: LayaIndexConfig<DataModel, TableName, Q>;
-  readonly #optionsPayload: {
+  readonly #runtimeOptions: {
+    maxParallelism?: number;
+    maxAttempts?: number;
+    maxDailyInputTokens?: number;
+  };
+  readonly #baseOptionsPayload: {
     model?: string;
     lang?: string;
     minConfidence?: number | Record<string, number>;
+    confidenceMetric?: "confidence" | "maxProbability";
+    batchSize?: number;
     reviewOnTruncated: boolean;
     reviewOnUnevaluated: boolean;
   };
@@ -150,13 +160,25 @@ export class LayaIndex<
     component: ComponentApi,
     tableName: TableName,
     config: LayaIndexConfig<DataModel, TableName, Q>,
+    runtimeOptions: LayaOptions = {},
   ) {
     validateQuestionSet(config.questions);
     validateLang(config.lang);
     this.component = component;
     this.tableName = tableName;
     this.config = config;
-    this.#optionsPayload = {
+    this.#runtimeOptions = {
+      ...(runtimeOptions.maxParallelism !== undefined
+        ? { maxParallelism: runtimeOptions.maxParallelism }
+        : {}),
+      ...(runtimeOptions.maxAttempts !== undefined
+        ? { maxAttempts: runtimeOptions.maxAttempts }
+        : {}),
+      ...(runtimeOptions.maxDailyInputTokens !== undefined
+        ? { maxDailyInputTokens: runtimeOptions.maxDailyInputTokens }
+        : {}),
+    };
+    this.#baseOptionsPayload = {
       ...(config.model !== undefined ? { model: config.model } : {}),
       ...(config.lang !== undefined ? { lang: config.lang } : {}),
       ...(config.minConfidence !== undefined
@@ -165,8 +187,25 @@ export class LayaIndex<
               number | Record<string, number>,
           }
         : {}),
+      ...(config.confidenceMetric !== undefined
+        ? { confidenceMetric: config.confidenceMetric }
+        : {}),
+      ...(config.batchSize !== undefined
+        ? { batchSize: config.batchSize }
+        : {}),
       reviewOnTruncated: config.reviewOnTruncated ?? true,
       reviewOnUnevaluated: config.reviewOnUnevaluated ?? true,
+    };
+  }
+
+  async #resolveOptionsPayload() {
+    if (!this.config.onDecided) {
+      return this.#baseOptionsPayload;
+    }
+    const onDecidedHandle = await createFunctionHandle(this.config.onDecided);
+    return {
+      ...this.#baseOptionsPayload,
+      onDecidedHandle: String(onDecidedHandle),
     };
   }
 
@@ -184,12 +223,16 @@ export class LayaIndex<
   ): Promise<EnqueueResult> {
     const scope = args.scope ?? this.config.scope?.(args.doc) ?? "default";
     const serializedState = serializeState(this.config.state(args.doc));
+    const options = await this.#resolveOptionsPayload();
     return await ctx.runMutation(this.component.enqueue.enqueue, {
       scope,
       index: this.tableName,
       docId: args.docId,
       questions: this.config.questions,
-      options: this.#optionsPayload,
+      options,
+      ...(Object.keys(this.#runtimeOptions).length > 0
+        ? { runtimeOptions: this.#runtimeOptions }
+        : {}),
       serializedState,
       oversizedState: this.config.oversizedState ?? "fail",
     });
@@ -226,12 +269,16 @@ export class LayaIndex<
   ): Promise<EnqueueResult> {
     const scope = args.scope ?? this.config.scope?.(args.doc) ?? "default";
     const serializedState = serializeState(this.config.state(args.doc));
+    const options = await this.#resolveOptionsPayload();
     return await ctx.runMutation(this.component.enqueue.retry, {
       scope,
       index: this.tableName,
       docId: args.docId,
       questions: this.config.questions,
-      options: this.#optionsPayload,
+      options,
+      ...(Object.keys(this.#runtimeOptions).length > 0
+        ? { runtimeOptions: this.#runtimeOptions }
+        : {}),
       serializedState,
       oversizedState: this.config.oversizedState ?? "fail",
     });
@@ -294,7 +341,7 @@ export class Laya<DataModel extends GenericDataModel = GenericDataModel> {
     tableName: TableName,
     config: LayaIndexConfig<DataModel, TableName, Q>,
   ): LayaIndex<DataModel, TableName, Q> {
-    return new LayaIndex(this.component, tableName, config);
+    return new LayaIndex(this.component, tableName, config, this.options);
   }
 
   /**

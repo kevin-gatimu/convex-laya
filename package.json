@@ -89,7 +89,7 @@
     "@types/node": "^24.13.3",
     "convex": "^1.47.0",
     "convex-helpers": "^0.1.128",
-    "convex-test": "^0.0.62",
+    "convex-test": "^0.0.76",
     "eslint": "^9.39.5",
     "globals": "^17.9.0",
     "prettier": "^3.9.6",

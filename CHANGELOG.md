@@ -15,3 +15,9 @@ All notable changes to this project will be documented in this file.
   (`enqueue`, `remove`, `retry` with `inputHash` dedup, generation UUIDs,
   ephemeral `pendingInputs`, and single-flight debounce scheduling), and
   `LayaIndex` write methods + `.trigger()` adapter.
+- Batch inference pipeline: debounced single-flight `dispatch.drain` grouped by
+  `(scope, index, configHash)` via `@convex-dev/workpool`, `call.callLaya` with
+  retries and recursive binary-split isolation, generation-checked
+  `apply.applyResults` with abstention/truncation gating and `onDecided`
+  callback scheduling, daily token budget circuit breaker, and 5-minute lease
+  recovery cron (`crons.recoverExpiredLeases`).

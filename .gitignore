@@ -1,0 +1,35 @@
+.DS_Store
+.idea
+*.local
+*.log
+/.vscode/
+/docs/.vitepress/cache
+dist
+dist-ssr
+explorations
+node_modules
+.eslintcache
+
+# npm pack output
+*.tgz
+*.tsbuildinfo
+
+# Local tooling and research notes
+/AGENTS.md
+/CLAUDE.md
+/GEMINI.md
+/.claude/
+/.agents/
+/.github/copilot-instructions.md
+/.github/agents/
+/.github/prompts/
+/.playwright-mcp/
+/.convex/
+/Reasearch/
+/Research/
+/docs/TECHNICAL*.md
+
+# Local secrets (.env.example is the tracked template)
+.env
+.env.*
+!.env.example

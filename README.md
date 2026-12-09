@@ -275,6 +275,8 @@ Laya Studio (`https://api.laya.studio`) in [`demo-videos/`](./demo-videos/):
 
 ### 1. 5-Category React Showcase — [`demo-videos/convex-laya-react-5-demos.webm`](./demo-videos/convex-laya-react-5-demos.webm)
 
+https://github.com/user-attachments/assets/c1d5b44b-5967-48b3-a9b1-8987256a3332
+
 Walks through all 5 official Laya Studio categories in
 [`example/`](./example/README.md) with live reactive updates:
 
@@ -304,6 +306,8 @@ Walks through all 5 official Laya Studio categories in
    streams the telemetry row live to `Live Agent Telemetry`.
 
 ### 2. Zero-React Vanilla HTML / CSS / JS Demo — [`demo-videos/convex-laya-vanilla-js-demo.webm`](./demo-videos/convex-laya-vanilla-js-demo.webm)
+
+https://github.com/user-attachments/assets/8c927d74-40ba-4103-a089-edb5b5eeddc9
 
 Demonstrates [`example/vanilla/`](./example/vanilla/README.md) running in plain
 browser HTML, CSS, and ES-module JavaScript with **zero React** using

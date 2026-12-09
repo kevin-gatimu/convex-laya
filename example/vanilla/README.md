@@ -6,11 +6,14 @@ dependency**.
 
 ## Demo Video
 
-- Watch the walkthrough:
-  [`demo-videos/convex-laya-vanilla-js-demo.webm`](../../demo-videos/convex-laya-vanilla-js-demo.webm)
-  — Shows connecting to Convex via `ConvexClient`, submitting a lead (`upsert`),
-  subscribing to `topLeads` via `client.onUpdate`, and running synchronous
-  `laya.decide()` via `client.action(api.samples.agentRouter.routeStep, ...)`.
+Watch the walkthrough
+([download `.webm`](../../demo-videos/convex-laya-vanilla-js-demo.webm)):
+
+https://github.com/user-attachments/assets/8c927d74-40ba-4103-a089-edb5b5eeddc9
+
+Shows connecting to Convex via `ConvexClient`, submitting a lead (`upsert`),
+subscribing to `topLeads` via `client.onUpdate`, and running synchronous
+`laya.decide()` via `client.action(api.samples.agentRouter.routeStep, ...)`.
 
 ## Running locally
 

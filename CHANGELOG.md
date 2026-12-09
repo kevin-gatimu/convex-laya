@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+## [0.1.0] - 2026-12-09
+
 - Initial project scaffolding, npm ESM + TypeScript package setup, vendored Laya
   Studio wire contract (`src/shared/laya/`), and sanitized Laya Studio fixtures.
 - Hardened Laya Studio transport (`HttpLayaTransport`, `FakeLayaTransport`),

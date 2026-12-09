@@ -9,8 +9,7 @@ When a record is created or updated, `convex-laya` batches inference against
 response, routes uncertain decisions to a human review queue, and serves
 reactive indexed queries with zero model calls on read.
 
-> **Status:** `0.1.0-alpha.0` preview. See the
-> [API Reference](./docs/API_REFERENCE.md),
+> **Release:** `0.1.0`. See the [API Reference](./docs/API_REFERENCE.md),
 > [LLM & Agent Guide](./docs/LLM_GUIDE.md) ([`llms.txt`](./llms.txt)),
 > [Examples (React + Vanilla JS)](./example/README.md),
 > [Operator & Security Guide](./docs/OPERATOR_GUIDE.md),

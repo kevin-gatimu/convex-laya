@@ -1,6 +1,6 @@
 {
   "name": "convex-laya",
-  "version": "0.1.0-alpha.0",
+  "version": "0.1.0",
   "description": "Typed, reactive System 1 decisions for Convex powered by Laya Studio",
   "author": "Kevin Gatimu",
   "license": "Apache-2.0",

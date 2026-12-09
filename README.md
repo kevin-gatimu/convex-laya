@@ -268,6 +268,57 @@ powered by `ConvexClient`:
 
 ---
 
+## Demo Walkthrough Videos
+
+See `convex-laya` running end-to-end against a live Convex deployment and hosted
+Laya Studio (`https://api.laya.studio`) in [`demo-videos/`](./demo-videos/):
+
+### 1. 5-Category React Showcase — [`demo-videos/convex-laya-react-5-demos.webm`](./demo-videos/convex-laya-react-5-demos.webm)
+
+Walks through all 5 official Laya Studio categories in
+[`example/`](./example/README.md) with live reactive updates:
+
+1. **Operations & support (Multilingual Intake):** Submits a Spanish API outage
+   ticket via `enqueue()`. Behind the scenes, `convex-laya` batches the request
+   outside the mutation, automatically routes to the `multilingual` checkpoint,
+   validates the response, updates `Selected ticket decision` to `decided`, and
+   populates the `technical_help` intent queue (`list()`) and
+   `Top Urgent Leaderboard` (`top()`).
+2. **Understanding text (Swiss-Only Clinic Triage):** Runs a synchronous
+   `One-off CH check` (`residency: "ch"`) and submits a PII-minimized patient
+   message (`state(doc)` projects only `{ message }`). The decision persists
+   `region: "ch"` provenance and routes uncertain cases to the
+   `Clinician Review Queue` (`needsReview()`) for explicit `Mark Reviewed`
+   sign-off.
+3. **Trust & safety (Automated Content Moderation):** Publishes a post through
+   `convex-helpers` `Triggers` (`moderationDecisions.trigger()`). Once Laya
+   responds, the `onDecided` internal mutation automatically flips
+   `posts.visibility` from `pending` to `published`, `needs_review`, or
+   `removed` in the live feed.
+4. **Sales (Lead Scoring):** Scores free-text CRM notes into a live `top("fit")`
+   leaderboard and filters pipeline stages via
+   `list("buyingStage", { label: "ready_to_buy" })`.
+5. **AI agents (Synchronous Tool & Tier Router):** Calls `laya.decide()`
+   directly inside a Convex `action` (`routeStep`) to choose the tool and model
+   tier (`fast`, `reasoning`, or `human_handoff` below `0.6` confidence) and
+   streams the telemetry row live to `Live Agent Telemetry`.
+
+### 2. Zero-React Vanilla HTML / CSS / JS Demo — [`demo-videos/convex-laya-vanilla-js-demo.webm`](./demo-videos/convex-laya-vanilla-js-demo.webm)
+
+Demonstrates [`example/vanilla/`](./example/vanilla/README.md) running in plain
+browser HTML, CSS, and ES-module JavaScript with **zero React** using
+`ConvexClient` from `convex/browser`:
+
+- Submits a lead via `client.mutation(api.samples.leadScoring.upsert, ...)`
+  while subscribed reactively to
+  `client.onUpdate(api.samples.leadScoring.topLeads, ...)`.
+- Executes synchronous `laya.decide()` via
+  `client.action(api.samples.agentRouter.routeStep, ...)` and renders the live
+  routed JSON (`chosenTool`, `modelTier`, `confidence`, `latencyMs`, `runId`)
+  directly into the DOM.
+
+---
+
 ## Security & Limits
 
 - **Secrets isolation:** `LAYA_API_KEY` is bound via Convex typed component

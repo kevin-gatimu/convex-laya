@@ -12,6 +12,22 @@ Convex component:
 
 Both frontends share the same Convex backend in [`example/convex/`](./convex/).
 
+## Demo Videos
+
+Watch both apps running end-to-end against a live Convex deployment and Laya
+Studio:
+
+- **5-Category React Showcase:**
+  [`demo-videos/convex-laya-react-5-demos.webm`](../demo-videos/convex-laya-react-5-demos.webm)
+  — Demonstrates transactional `enqueue()`, automatic `english`/`multilingual`
+  checkpoint routing, Swiss residency (`region: "ch"`) + clinician sign-off,
+  `convex-helpers` `Triggers` + `onDecided` moderation, lead scoring (`top()` +
+  `list()`), and synchronous `laya.decide()` agent routing.
+- **Zero-React Vanilla HTML / CSS / JS Demo:**
+  [`demo-videos/convex-laya-vanilla-js-demo.webm`](../demo-videos/convex-laya-vanilla-js-demo.webm)
+  — Demonstrates `ConvexClient` (`onUpdate`, `mutation`, `action`) driving live
+  lead scoring and synchronous agent routing with zero React dependencies.
+
 ---
 
 ## Setup & Running Locally

@@ -39,9 +39,10 @@ try {
         path.startsWith(".env") ||
         path.endsWith(".test.ts") ||
         path.startsWith("example/") ||
-        path.startsWith("docs/"),
+        path.startsWith("docs/") ||
+        path.startsWith("demo-videos/"),
     ),
-    "Tarball must not contain .env, test, example/, or docs/ files",
+    "Tarball must not contain .env, test, example/, docs/, or demo-videos/ files",
   );
 
   await writeFile(

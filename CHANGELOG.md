@@ -31,6 +31,10 @@ All notable changes to this project will be documented in this file.
 - **Bug fix:** Accept top-level `id` on `POST /v1/systemone/batch` envelopes
   when per-item `results[i]` entries omit `id` (assigning `${id}:${i}` during
   response validation).
+- Walkthrough demo videos in `demo-videos/` (`convex-laya-react-5-demos.webm`
+  and `convex-laya-vanilla-js-demo.webm`) linked from `README.md`,
+  `example/README.md`, `example/vanilla/README.md`, and `llms.txt`, with npm
+  tarball exclusion check in `scripts/test-package.mjs`.
 - Five Laya Studio category samples inside `example/` (`supportTickets`,
   `clinicTriage`, `contentModeration`, `leadScoring`, `agentRouter`) with
   matching React tabs, zero-React Vanilla HTML/CSS/JS example

@@ -1,5 +1,7 @@
 # `convex-laya`
 
+[![Convex Component](https://www.convex.dev/components/badge/convex-laya)](https://www.convex.dev/components/convex-laya)
+
 Typed, reactive System 1 decisions for [Convex](https://www.convex.dev/) powered
 by [Laya Studio](https://laya.studio/).
 

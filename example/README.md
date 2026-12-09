@@ -17,16 +17,21 @@ Both frontends share the same Convex backend in [`example/convex/`](./convex/).
 Watch both apps running end-to-end against a live Convex deployment and Laya
 Studio:
 
-- **5-Category React Showcase:**
-  [`demo-videos/convex-laya-react-5-demos.webm`](../demo-videos/convex-laya-react-5-demos.webm)
-  — Demonstrates transactional `enqueue()`, automatic `english`/`multilingual`
-  checkpoint routing, Swiss residency (`region: "ch"`) + clinician sign-off,
-  `convex-helpers` `Triggers` + `onDecided` moderation, lead scoring (`top()` +
-  `list()`), and synchronous `laya.decide()` agent routing.
-- **Zero-React Vanilla HTML / CSS / JS Demo:**
-  [`demo-videos/convex-laya-vanilla-js-demo.webm`](../demo-videos/convex-laya-vanilla-js-demo.webm)
-  — Demonstrates `ConvexClient` (`onUpdate`, `mutation`, `action`) driving live
-  lead scoring and synchronous agent routing with zero React dependencies.
+### 5-Category React Showcase ([download `.webm`](../demo-videos/convex-laya-react-5-demos.webm))
+
+https://github.com/user-attachments/assets/c1d5b44b-5967-48b3-a9b1-8987256a3332
+
+Demonstrates transactional `enqueue()`, automatic `english`/`multilingual`
+checkpoint routing, Swiss residency (`region: "ch"`) + clinician sign-off,
+`convex-helpers` `Triggers` + `onDecided` moderation, lead scoring (`top()` +
+`list()`), and synchronous `laya.decide()` agent routing.
+
+### Zero-React Vanilla HTML / CSS / JS Demo ([download `.webm`](../demo-videos/convex-laya-vanilla-js-demo.webm))
+
+https://github.com/user-attachments/assets/8c927d74-40ba-4103-a089-edb5b5eeddc9
+
+Demonstrates `ConvexClient` (`onUpdate`, `mutation`, `action`) driving live lead
+scoring and synchronous agent routing with zero React dependencies.
 
 ---
 

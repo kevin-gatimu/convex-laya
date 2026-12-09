@@ -35,7 +35,19 @@ All changes—including version bumps—land on `main` via pull requests.
    For prereleases (`0.1.0-alpha.x`), publish with `--tag alpha` so users opt in
    explicitly (`npm install convex-laya@alpha`).
 
-4. Create and push an annotated git tag and GitHub release:
+4. **Automated GitHub Release & GitHub Packages
+   (`.github/workflows/release.yml`):**
+
+   Whenever a PR that bumps `package.json` merges to `main` (or when triggered
+   manually via **Actions → Release → Run workflow**), GitHub Actions
+   automatically:
+   - Verifies `build`, `test`, `typecheck`, `lint`, and `lint:pkg`.
+   - Creates the `v<version>` tag and GitHub Release using the matching
+     `## [<version>]` section from `CHANGELOG.md`.
+   - Publishes a `@kevin-gatimu/convex-laya` mirror to GitHub Packages so the
+     repository's **Releases** and **Packages** sidebars stay up to date.
+
+   _(If you ever need to create a release manually:)_
 
    ```sh
    git tag -a v<version> -m "v<version>"

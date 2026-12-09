@@ -4,6 +4,14 @@ Demonstrates `convex-laya` from plain browser HTML, CSS, and ES-module
 JavaScript using `ConvexClient` from `convex/browser` with **no React
 dependency**.
 
+## Demo Video
+
+- Watch the walkthrough:
+  [`demo-videos/convex-laya-vanilla-js-demo.webm`](../../demo-videos/convex-laya-vanilla-js-demo.webm)
+  — Shows connecting to Convex via `ConvexClient`, submitting a lead (`upsert`),
+  subscribing to `topLeads` via `client.onUpdate`, and running synchronous
+  `laya.decide()` via `client.action(api.samples.agentRouter.routeStep, ...)`.
+
 ## Running locally
 
 1. Ensure the Convex dev backend and component codegen are running from the repo

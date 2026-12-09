@@ -381,7 +381,9 @@ overrides cross `src/` and packed `dist/` boundaries in tests. Pass `null` in
     `validateStateSize`, `validateRequestBodySize`, `extractChoiceLabels`,
     `measureUtf8Bytes`
   - `serializeState`, `computeConfigHash`, `computeInputHash`
-  - `validatePrediction`, `validateBatchPrediction`
+  - `validatePrediction`, `validateBatchPrediction` (supports hosted
+    `POST /v1/systemone/batch` envelopes with top-level `id`, deriving
+    `${id}:${i}` when per-item `results[i]` entries omit `id`)
 - **Constants:** `LAYA_STUDIO_BASE_URL` (`"https://api.laya.studio"`),
   `MAX_QUESTIONS` (`32`), `MAX_OPTIONS_PER_QUESTION` (`64`), `MAX_TOTAL_OPTIONS`
   (`512`), `MAX_STATE_CHARS` (`50_000`), `MAX_BODY_BYTES` (`524_288`),

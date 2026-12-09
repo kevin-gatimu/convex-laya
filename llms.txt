@@ -71,3 +71,4 @@ npx convex env set LAYA_API_KEY lsk_live_...
 - LLM & Agent Cookbook: docs/LLM_GUIDE.md
 - Operator & Security Guide: docs/OPERATOR_GUIDE.md
 - Examples (React + Vanilla HTML/CSS/JS): example/README.md
+- Demo Walkthrough Videos: demo-videos/convex-laya-react-5-demos.webm, demo-videos/convex-laya-vanilla-js-demo.webm

@@ -149,6 +149,7 @@ export type BatchPredictionItem<Q extends Questions = Questions> =
 
 /** Validated response envelope for `POST /v1/systemone/batch`. */
 export interface BatchPredictionResponse<Q extends Questions = Questions> {
+  id?: string;
   results: BatchPredictionItem<Q>[];
   total_usage: {
     input_tokens: number;

@@ -28,6 +28,9 @@ All notable changes to this project will be documented in this file.
 - Runnable support-ticket triage example app (`example/`), operator and security
   guide (`docs/OPERATOR_GUIDE.md`), and opt-in live benchmark runner
   (`scripts/test-live.mjs`).
+- **Bug fix:** Accept top-level `id` on `POST /v1/systemone/batch` envelopes
+  when per-item `results[i]` entries omit `id` (assigning `${id}:${i}` during
+  response validation).
 - Five Laya Studio category samples inside `example/` (`supportTickets`,
   `clinicTriage`, `contentModeration`, `leadScoring`, `agentRouter`) with
   matching React tabs, zero-React Vanilla HTML/CSS/JS example

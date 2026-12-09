@@ -72,6 +72,32 @@ describe("Laya Studio fixture validation", () => {
     expect(bareWithError.total_usage.input_tokens).toBe(84);
   });
 
+  it("derives item ids from top-level batch id when hosted batch items omit id", () => {
+    const liveEnvelope = {
+      id: "dec_live_batch_001",
+      results: [
+        {
+          model: "laya-rl-agent",
+          answers: batchSuccess.results[0].answers,
+          usage: { input_tokens: 22, output_tokens: 0 },
+          routing: { model: "english", reason: "English Latin text" },
+        },
+      ],
+    };
+    const parsed = validateBatchPrediction(liveEnvelope, [deptOnlyQuestions]);
+    expect(parsed.id).toBe("dec_live_batch_001");
+    expect("answers" in parsed.results[0] && parsed.results[0].id).toBe(
+      "dec_live_batch_001:0",
+    );
+    expect(parsed.total_usage.input_tokens).toBe(22);
+
+    expect(() =>
+      validateBatchPrediction({ results: [liveEnvelope.results[0]] }, [
+        deptOnlyQuestions,
+      ]),
+    ).toThrow(LayaValidationError);
+  });
+
   it("accepts gated-abstention fixture when expectAbstention is enabled", () => {
     const parsed = validatePrediction(gatedAbstention, ticketQuestions, {
       expectAbstention: true,

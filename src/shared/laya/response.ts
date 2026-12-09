@@ -303,12 +303,16 @@ export function validateBatchPrediction<Q extends Questions>(
 ): BatchPredictionResponse<Q> {
   let rawResults: unknown;
   let rawTotalUsage: unknown;
+  let batchId: string | undefined;
 
   if (Array.isArray(raw)) {
     rawResults = raw;
   } else if (isPlainObject(raw) && Array.isArray(raw.results)) {
     rawResults = raw.results;
     rawTotalUsage = raw.total_usage;
+    if (typeof raw.id === "string" && raw.id.length > 0) {
+      batchId = raw.id;
+    }
   } else {
     throw new LayaValidationError(
       "Batch prediction payload must be an array or { results, total_usage }",
@@ -331,7 +335,15 @@ export function validateBatchPrediction<Q extends Questions>(
     if (isBatchErrorItem(entry)) {
       results.push(entry);
     } else {
-      const prediction = validatePrediction(entry, questionsList[i], options);
+      const normalizedEntry =
+        isPlainObject(entry) && entry.id === undefined && batchId !== undefined
+          ? { ...entry, id: `${batchId}:${i}` }
+          : entry;
+      const prediction = validatePrediction(
+        normalizedEntry,
+        questionsList[i],
+        options,
+      );
       results.push(prediction);
       computedInputTokens += prediction.usage.input_tokens;
       computedOutputTokens += prediction.usage.output_tokens;
@@ -347,6 +359,7 @@ export function validateBatchPrediction<Q extends Questions>(
         };
 
   return {
+    ...(batchId !== undefined ? { id: batchId } : {}),
     results,
     total_usage: {
       input_tokens: totalUsage.input_tokens,
